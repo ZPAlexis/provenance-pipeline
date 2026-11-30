@@ -70,7 +70,7 @@ RSpec.describe "Careers pages to read, through MCP" do
                               "Opened 2026-11-27 12:00 UTC. Part 1 of 1: its text, then its links, as [n] link text -> address.",
                               "Page id #{unread.id}.", "<page_text>\nOpen roles\nRevOps Engineer\nSolutions Engineer\n</page_text>",
                               "<page_links>\n[1] RevOps Engineer -> https://acme.example/jobs/1\n" \
-                              "[2] Solutions Engineer -> https://acme.example/jobs/2\n</page_links>", "That is all of it.")
+                              "[2] Solutions Engineer -> https://acme.example/jobs/2\n</page_links>", "That is all of it: save what it lists with save_page_listings (page id #{unread.id}).")
       expect(said(call(:ReadCareersPage, page: unread.id, part: 2))).to eq("It has 1 part.")
     end
 
@@ -84,7 +84,7 @@ RSpec.describe "Careers pages to read, through MCP" do
       expect(first).to include("Part 1 of 2: its text.", "<page_text>\nLine 0 ", "Read on with part 2.")
       expect(first).not_to include("was cut", "<page_links>")
       expect(second).to include("Part 2 of 2: its text, then its links", "Its text was cut at #{long.size} characters", "<page_links>",
-                                "That is all of it.")
+                                "That is all of it: save what it lists with save_page_listings (page id #{unread.id}).")
       expect(opened.size).to eq(1) # a later part opens nothing again
     end
 

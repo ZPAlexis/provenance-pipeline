@@ -36,13 +36,13 @@ So I built one, and I use it for my own job search.
 
 | | |
 |---|---|
-| **Agents** | 6 agents, plus the review queue's system grant: 18 permission types in all, and 8 decisions only the operator can make |
+| **Agents** | 6 agents, plus the review queue's system grant: 19 permission types in all, and 8 decisions only the operator can make |
 | **AI** | Claude through the Anthropic API: Haiku 4.5 reads pages, settles near-miss matches and weighs fit; Opus 5.5 writes drafts and resume reviews. Structured outputs, each prompt versioned, each call's cost on the record |
-| **MCP** | A server of 33 tools and 9 prompts, through which the operator's AI assistant reads the record and saves its work, under a credential for each call. Any MCP client should work; only Claude Desktop has been tested so far |
+| **MCP** | A server of 34 tools and 9 prompts, through which the operator's AI assistant reads the record and saves its work, under a credential for each call. Any MCP client should work; only Claude Desktop has been tested so far |
 | **Governance** | Permission sets and field-level security for AI agents: a credential per run, checked at every write down to the fields it sets; refused writes on the record; an append-only audit log, enforced by the database |
 | **Data** | Careers pages read in a real browser, robots.txt honored; five job boards read through their own feeds (Greenhouse, Lever, Ashby, Workday, Oracle Cloud) |
 | **Measured** | 58 of 59 verdicts right on fresh reads, and every role reported closed was closed (12 of 12); 87% of hidden careers pages found again ([AI evaluation](#measured-results)) |
-| **Quality** | 984 RSpec examples and 360 worker tests; RuboCop, Brakeman, bundler-audit and ruff; CI on every push |
+| **Quality** | 992 RSpec examples and 360 worker tests; RuboCop, Brakeman, bundler-audit and ruff; CI on every push |
 | **Stack** | Ruby on Rails 8.1, PostgreSQL 16, Python 3.13, the Claude API, MCP ([in full](#stack)) |
 
 ## How this maps to GTM work
@@ -77,8 +77,8 @@ The job search is the test bed; the patterns are the ones a RevOps or GTM team b
 | Review queue (a system grant) | Raise, restate and close what resolved (`review:keep`) | Decide an item |
 | Draft agent | A new draft or resume review as it wrote it (`drafts:write`, `resume_reviews:write`, one per run) | Edit or approve a draft, delete a review, send anything |
 | Fit scorer | A role's fit score (`fit:write`): each role scored 0 to 100 against the resume, with its matches by line, its gaps and why, by the [`fit` rules](workers/verifier/src/verifier/writing_rules.md#fit), its must-haves by [`must_haves`](workers/verifier/src/verifier/writing_rules.md#must_haves), and the Background fit beside it, by [`background_fit`](workers/verifier/src/verifier/writing_rules.md#background_fit); and the LLM call that weighed it | Touch a role, change a score, send anything |
-| AI assistant (the operator's own, Claude or another, through MCP) | Only the scopes of the save tool it calls, a credential per call: drafts and reviews, contacts and activities, role and company proposals, fit scores and company reviews, recommendations on the review queue; and, on the operator's word with their reason, the watch list, the company preferences, and an application's notes (a dated note added, never in place of theirs) and pay expectation | Change the watch list on its own judgment; set a verdict, or a company's name, careers page or kind; decide a review item; edit, approve or delete what it saved; move a stage; send anything |
-| **No agent** | Starting an application or moving it between stages; editing or approving a draft; deciding a review item; editing the search profile, the resume, or the background and its links (the company preferences aside, on the operator's word); naming a company; deleting a contact; issuing or revoking a credential; asking for a check that writes a verdict or spends API credit | **Human-only by design** |
+| AI assistant (the operator's own, Claude or another, through MCP) | Only the scopes of the save tool it calls, a credential per call: drafts and reviews, contacts and activities, role and company proposals, fit scores and company reviews, recommendations on the review queue, what a careers page lists as it read it (a free check then records the verdicts from it, by the app's own matching); and, on the operator's word with their reason, the watch list, the company preferences, and an application's notes (a dated note added, never in place of theirs) and pay expectation | Change the watch list on its own judgment; set a verdict, or a company's name, careers page or kind; decide a review item; edit, approve or delete what it saved; move a stage; send anything |
+| **No agent** | Starting an application or moving it between stages; editing or approving a draft; deciding a review item; editing the search profile, the resume, or the background and its links (the company preferences aside, on the operator's word); naming a company; deleting a contact; issuing or revoking a credential; asking for a check that spends API credit | **Human-only by design** |
 
 The last row is the point: the most consequential write is withheld from every agent. It is the code's own list (`Authority::HUMAN_ONLY`), shown on the Agents page.
 
@@ -127,7 +127,7 @@ Measured on the operator's real target list, which stays out of the repo; the te
 flowchart TB
     op(["Operator"]) --> pages["Rails pages (Hotwire)"]
     op --> desk["Claude Desktop<br/>the operator's own client"]
-    desk -- "stdio" --> mcp["MCP server<br/>33 tools · 9 prompts"]
+    desk -- "stdio" --> mcp["MCP server<br/>34 tools · 9 prompts"]
     pages --> services["Rails services"]
     mcp --> services
     services --> authority["Authority<br/>checks every agent write"]

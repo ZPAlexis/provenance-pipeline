@@ -88,10 +88,14 @@ module Verifier
 
     # What reading a company's watched page in full cost the last time: the LLM
     # calls behind every page of its latest verification, counting a reused page
-    # at what the read it reused cost. Nil when it has never been verified.
+    # at what the read it reused cost. Nil when it has never been verified, or (4f)
+    # when a page of it was read by the operator's own AI assistant: what the app's
+    # AI would cost there is not on record.
     def full_read_cost(company)
       latest = company.page_checks.where(purpose: "verification").order(checked_at: :desc).first or return
-      checks = company.page_checks.where(run_id: latest.run_id, purpose: "verification")
+      checks = company.page_checks.where(run_id: latest.run_id, purpose: "verification").includes(:reused_from)
+      return if checks.any? { |check| check.reused_from&.read_via == "assistant" }
+
       reads = checks.map { |check| check.read_via == "reused" ? check.reused_from_id : check.id }.compact
       LlmCall.where(page_check_id: reads, purpose: "extract").sum(:cost_usd).to_f
     end

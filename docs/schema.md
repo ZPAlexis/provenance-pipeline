@@ -112,7 +112,9 @@ resume_reviews  application_id, language, strengths, gaps, suggestions
               from the background carries its background_lines, flagged
               for the operator to confirm (drafts carry the same)
 
-page_checks   company_id, run_id, purpose (resolution | verification), step,
+page_checks   company_id, run_id, purpose (resolution | verification | reading:
+              4f, what the operator's AI assistant read of a page, read_via
+              assistant), step,
               url, final_url, outcome, reason, read_via, ats_vendor, ats_board,
               listing_count, stated_total, listings (jsonb snapshot),
               matches (jsonb: each posting's outcome and reasoning),

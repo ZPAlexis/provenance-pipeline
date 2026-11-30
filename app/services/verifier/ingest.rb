@@ -79,6 +79,8 @@ module Verifier
 
       ApplicationRecord.transaction do
         checks = result["checks"].map { |check| record_check(company, check, purpose: "verification") }
+        # 4f: the pages whose listings came from the operator's own AI assistant's read, said in each verdict's reasoning.
+        @read_by_assistant = checks.filter_map(&:reused_from).select { |read| read.read_via == "assistant" }
         record_matches(checks.first, result) if checks.any?
         tally = result["verdicts"].each_with_object(Hash.new(0)) do |verdict, counts|
           counts[apply_verdict(postings.fetch(verdict["posting_id"]), verdict, result)] += 1
@@ -204,7 +206,15 @@ module Verifier
       read = if result["outcome"] == "ok" && result["listing_count"]
         "#{result['listing_count']} roles read on #{result['checks'].first['url']}#{', the whole list' if result['complete']}."
       end
-      [ verdict["reasoning"], verdict["location_note"], read, "Run #{@run_id}." ].compact_blank.join(" ")
+      [ verdict["reasoning"], verdict["location_note"], read, by_assistant, "Run #{@run_id}." ].compact_blank.join(" ")
+    end
+
+    # Said when the list came from a page the operator's own AI assistant read (4f), and when it was opened.
+    def by_assistant
+      return if @read_by_assistant.blank?
+
+      days = @read_by_assistant.map { |read| read.listings_read_at.utc.to_date }.uniq.sort
+      "From #{@read_by_assistant.one? ? 'a page' : 'pages'} your AI assistant read (opened #{days.to_sentence})."
     end
 
     def record_check(company, check, purpose:)

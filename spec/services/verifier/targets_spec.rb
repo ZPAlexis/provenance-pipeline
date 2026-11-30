@@ -41,6 +41,18 @@ RSpec.describe Verifier::Targets do
       expect(previous.first[:listings_read_at]).to eq(reused.listings_read_at.utc.iso8601)
     end
 
+    # 4f: what the operator's own AI assistant read of a page is an earlier read to reuse, as the LLM's is; a page read so
+    # leaves what the app's AI would cost there unknown ("about", never "at most $0").
+    it "sends the AI assistant's read of a page to reuse, and knows no cost for a list it read" do
+      by_assistant = read(purpose: "reading", read_via: "assistant", listings_read_at: 1.hour.ago, at: 1.hour.ago)
+
+      expect(described_class.verify(company)[:previous].pluck(:page_check_id)).to eq([ by_assistant.id ])
+
+      read(read_via: "reused", reused_from: by_assistant, at: 30.minutes.ago, run_id: "20261127T130000Z-verify")
+      expect(described_class.full_read_cost(company)).to be_nil
+      expect(Verifier::CheckNow.known_cost?(company)).to be(false)
+    end
+
     it "takes a read made before reuse existed as read when it was checked" do
       legacy = read(at: Time.utc(2026, 10, 1, 12))
 

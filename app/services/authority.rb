@@ -49,6 +49,15 @@ module Authority
     run.kind == "company" && run.request == { "read" => "board" } && run.ceiling_usd.to_d.zero? &&
       run.requested_by == "agent:assistant" && run.status == "queued" && run.company&.tracked?
   end
+  # What a careers page lists, as the operator's own AI assistant read it from a page the app opened for it (4f step 4):
+  # evidence of its own, never the verifier's observation.
+  READ_BY_ASSISTANT = ->(check) { check.purpose == "reading" && check.read_via == "assistant" && check.outcome == "ok" }
+  # The free check that records the verdicts from a read the assistant just saved (4f step 4): a company's check, no
+  # AI anywhere (a free check, no ceiling), asked for by the assistant, at a company the operator tracks.
+  RECHECK = lambda do |run|
+    run.kind == "company" && run.request == { "mode" => "free", "after" => "reading" } && run.ceiling_usd.to_d.zero? &&
+      run.requested_by == "agent:assistant" && run.status == "queued" && run.company&.tracked?
+  end
   # An application's notes as the operator's own client may leave them (4f): beginning with what was there, so a note is
   # only ever added after it, never in its place. Notes left as they were pass (the pay expectation alone set).
   NOTES_GROW = ->(application) { application.notes.to_s.start_with?(application.notes_in_database.to_s) }
@@ -180,6 +189,17 @@ module Authority
              "or delete one.",
       rules: [ Rule.new(model: "CompanyReview", actions: %i[create], only_if: ->(review) { review.written_by == "agent:assistant" }) ]
     },
+    # 4f: what a careers page lists, as the operator's own client read it, and the free check that records the verdicts.
+    "page_reads:write" => {
+      about: "Save what a careers page lists, as the operator's own AI assistant read it from a page the app opened for " \
+             "it (its roles, each role's link by number, what the page says of its list), checked against that page: " \
+             "evidence, never a verdict; and start the free check that has the app's own matching record the verdicts " \
+             "from it. Never a check that could spend API credit.",
+      rules: [
+        Rule.new(model: "PageCheck", actions: %i[create], only_if: READ_BY_ASSISTANT),
+        Rule.new(model: "CheckRun", actions: %i[create], only_if: RECHECK)
+      ]
+    },
     # 4f: an application's notes and pay expectation, on the operator's word: a note added after theirs, never in its
     # place; the pay expectation set, or replaced, when they say. An application's stage stays theirs alone.
     "applications:note" => {
@@ -237,14 +257,14 @@ module Authority
                             scopes: %w[fit:write] },
     "agent:assistant" => { about: "Saves what the operator's own AI assistant writes through the MCP server (drafts, reviews, " \
                                   "contacts, activities, the roles and companies it proposes, the fit it weighs, its reviews " \
-                                  "of companies, the company preferences it is told, and what it recommends on the review " \
-                                  "queue), and curates the watch list on the operator's word (tracks " \
+                                  "of companies, the company preferences it is told, what it recommends on the review " \
+                                  "queue, and what the careers pages it reads list), and curates the watch list on the operator's word (tracks " \
                                   "or archives roles and companies, adds a role, changes a role's own page) and, on their word " \
                                   "too, adds to an application's notes and sets its pay expectation, one credential per call " \
                                   "holding only that tool's scopes. Decides, approves, deletes, moves a stage, and sends nothing.",
                            scopes: %w[drafts:write resume_reviews:write contacts:write activities:write postings:suggest fit:write
                                       review:recommend watchlist:curate companies:suggest company_reviews:write
-                                      company_preferences:write applications:note] }
+                                      company_preferences:write applications:note page_reads:write] }
   }.freeze
 
   # Bookkeeping worked out from the record, not an agent's judgment: a grant fixed in code, never a token.
@@ -262,7 +282,9 @@ module Authority
     "Start an application, or move one between stages", "Edit or approve a draft", "Decide a review item",
     "Edit the search profile (its company preferences aside, which the operator's own client may save on their word), the resume, " \
     "or the background information and its links",
-    "Ask for a check that writes a verdict or spends API credit", "Name a company or set its kind",
+    # Since 4f a free check may be asked for by the operator's own AI assistant: the one that records the verdicts from
+    # a page it read, with no AI anywhere in it. One that could spend stays the operator's alone.
+    "Ask for a check that spends API credit", "Name a company or set its kind",
     "Delete a contact", "Issue or revoke a credential"
   ].freeze
 
