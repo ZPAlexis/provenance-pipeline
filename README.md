@@ -38,11 +38,11 @@ So I built one, and I use it for my own job search.
 |---|---|
 | **Agents** | 6 agents, plus the review queue's system grant: 19 permission types in all, and 8 decisions only the operator can make |
 | **AI** | Claude through the Anthropic API: Haiku 4.5 reads pages, settles near-miss matches and weighs fit; Opus 5.5 writes drafts and resume reviews. Structured outputs, each prompt versioned, each call's cost on the record |
-| **MCP** | A server of 34 tools and 9 prompts, through which the operator's AI assistant reads the record and saves its work, under a credential for each call. Any MCP client should work; only Claude Desktop has been tested so far |
+| **MCP** | A server of 34 tools and 10 prompts, through which the operator's AI assistant reads the record and saves its work, under a credential for each call. Any MCP client should work; only Claude Desktop has been tested so far |
 | **Governance** | Permission sets and field-level security for AI agents: a credential per run, checked at every write down to the fields it sets; refused writes on the record; an append-only audit log, enforced by the database |
 | **Data** | Careers pages read in a real browser, robots.txt honored; five job boards read through their own feeds (Greenhouse, Lever, Ashby, Workday, Oracle Cloud) |
 | **Measured** | 58 of 59 verdicts right on fresh reads, and every role reported closed was closed (12 of 12); 87% of hidden careers pages found again ([AI evaluation](#measured-results)) |
-| **Quality** | 992 RSpec examples and 360 worker tests; RuboCop, Brakeman, bundler-audit and ruff; CI on every push |
+| **Quality** | 998 RSpec examples and 360 worker tests; RuboCop, Brakeman, bundler-audit and ruff; CI on every push |
 | **Stack** | Ruby on Rails 8.1, PostgreSQL 16, Python 3.13, the Claude API, MCP ([in full](#stack)) |
 
 ## How this maps to GTM work
@@ -127,7 +127,7 @@ Measured on the operator's real target list, which stays out of the repo; the te
 flowchart TB
     op(["Operator"]) --> pages["Rails pages (Hotwire)"]
     op --> desk["Claude Desktop<br/>the operator's own client"]
-    desk -- "stdio" --> mcp["MCP server<br/>34 tools · 9 prompts"]
+    desk -- "stdio" --> mcp["MCP server<br/>34 tools · 10 prompts"]
     pages --> services["Rails services"]
     mcp --> services
     services --> authority["Authority<br/>checks every agent write"]
@@ -140,7 +140,7 @@ flowchart TB
 
 **A watch list, not a search.** The system watches a chosen set of companies and reports what changed. Deciding which companies are worth watching is a judgment call, left to a person; their AI assistant may propose, and they decide. Checking whether those companies opened or closed a role is mechanical, so the system does it. Roles at companies outside the list are missed, on purpose: it is built for precision and fit, not recall. [More on sourcing](docs/sourcing.md).
 
-- **Watching.** The verifier finds each watched company's careers page, reads it in full, and records whether each tracked role is still listed. A repeat run pays the AI only for pages whose roles may have changed.
+- **Watching.** The verifier finds each watched company's careers page, reads it in full, and records whether each tracked role is still listed. A repeat run pays the AI only for pages whose roles may have changed. Or a check runs free: the pages that need reading are left for the operator's own AI assistant, which reads them on their subscription, and the app's own matching records the verdicts from its read.
 - **Finding.** The suggester proposes the roles on watched pages that fit a search profile, at no AI cost. The operator's AI assistant finds roles by meaning, and companies that fit what the operator wants of one, each researched and scored. Only the operator decides what is watched.
 - **The pipeline.** An application per role, moved through its stages by the operator alone. What the agents and the operator's AI assistant produce for it (the role's fit, a resume review, its contacts and what happened, the materials written for it) is saved on it as records, each naming who wrote it. Nothing is ever sent.
 - **Fit, read two ways.** Each role is scored from the resume alone, as a recruiter's screening system would read it, and again with the background the operator keeps beside it, and the lines of their own website or GitHub that apply to the role. Its must-haves are read one by one first, as a screener checks them: one the resume doesn't show caps the score at 69, however strong the rest, and the app applies the cap, not the model. Each kind of writing sees only the part of that background it may use.

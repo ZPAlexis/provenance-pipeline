@@ -1,6 +1,7 @@
 require "rails_helper"
 require Rails.root.join("mcp/provenance_mcp")
 ProvenanceMcp.tools
+ProvenanceMcp.prompts
 
 # The careers pages a free check left unread, read by the operator's own AI assistant (4f step 3): listed with the
 # reading rules, opened free by the verifier under its own credential, the assistant named as who asked, kept, and
@@ -106,6 +107,24 @@ RSpec.describe "Careers pages to read, through MCP" do
       stand_in_worker(render_result.slice("schema_version", "kind", "target_id", "url").merge("outcome" => "blocked", "reason" => "robots_disallowed"))
       expect(said(call(:ReadCareersPage, page: unread.id))).to eq("Its robots.txt keeps the app off it (robots_disallowed): it can't be read.")
       expect(PageRender.count).to eq(0)
+    end
+  end
+
+  # 4f step 5: the prompt the operator picks, a few pages at a time; nothing to read when none waits.
+  describe "the read_careers_pages prompt" do
+    def prompt(**arguments) = ProvenanceMcp::Prompts::ReadCareersPages.template(arguments).messages.sole.to_h.dig(:content, :text)
+
+    it "reads a few at a time, oldest first, by the rules, saving each, and says what nothing here does" do
+      expect(prompt(how_many: "3")).to start_with("Read 1 of the careers pages a free check left unread (1 wait), oldest first")
+      expect(prompt).to include("Call get_pages_to_read with limit 5", "read it with read_careers_page", "Save that with save_page_listings",
+                                "a list is whole only once every page of it is read", "Nothing here spends API")
+      expect(ProvenanceMcp::INSTRUCTIONS).to include("use the read_careers_pages prompt, only when the person asks")
+    end
+
+    it "says when none waits" do
+      unread.destroy!
+
+      expect(prompt).to start_with("No careers page is waiting to be read")
     end
   end
 

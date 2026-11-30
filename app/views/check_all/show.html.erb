@@ -51,6 +51,10 @@
           <%= pluralize(@to_read.size, "page") %> left unread by a free check: <%= @to_read.size == 1 ? "it needs" : "they need" %>
           reading, by your AI assistant or a check with the app's AI
         </summary>
+        <p class="muted small">
+          In your AI assistant, pick the prompt "Read the pages a free check left" (read_careers_pages): it reads them a few
+          at a time, free, and the app's own matching records whether each role you track is still listed.
+        </p>
         <ul class="small">
           <% @to_read.each do |page| %>
             <li>

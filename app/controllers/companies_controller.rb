@@ -144,7 +144,7 @@ class CompaniesController < ApplicationController
     @company = Company.find(params[:id])
     @run = @company.check_runs.where(kind: "company").newest_first.first
     @roles = @company.postings.includes(:application).order(:tracking, :role_title)
-    @checks = @company.page_checks.order(checked_at: :desc).limit(10)
+    @checks = @company.page_checks.order(checked_at: :desc).limit(10).includes(:reused_from)
     # Every change to the company and to what was saved under it (4e): its reviews (the AI assistant's) and its contacts
     # (by the company id they record, so a deleted one shows), the newest 50 here, every one in the audit log.
     @history = RecordHistory.for(@company).order(occurred_at: :desc).limit(HISTORY).includes(:credential)

@@ -152,8 +152,9 @@ RSpec.describe "Writing about an application through MCP" do
     it "are the four kinds of writing, each taking the application, and the language and what to stress where they apply; and two for fit" do
       prompts = ProvenanceMcp.server.prompts
 
-      expect(prompts.keys).to eq(%w[cover_letter find_companies find_roles outreach_note review_queue resume_review review_companies
-                                    tailored_resume weigh_roles])
+      expect(prompts.keys).to eq(%w[cover_letter find_companies find_roles outreach_note review_queue read_careers_pages resume_review
+                                    review_companies tailored_resume weigh_roles])
+      expect(prompts["read_careers_pages"].to_h[:arguments].map { |argument| argument[:name] }).to eq(%w[how_many]) # 4f
       expect(prompts["cover_letter"].to_h[:arguments].map { |argument| argument[:name] }).to eq(%w[application language stress])
       expect(prompts["resume_review"].to_h[:arguments].map { |argument| argument[:name] }).to eq(%w[application language])
       expect(prompts["outreach_note"].to_h[:arguments].map { |argument| argument[:name] }).to eq(%w[application contact language stress])

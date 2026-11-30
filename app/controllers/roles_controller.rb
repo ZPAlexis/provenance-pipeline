@@ -68,7 +68,7 @@ class RolesController < ApplicationController
     # Every change to the role and to its fit scores (4e): what the AI assistant saved under it shows here too.
     @history = RecordHistory.for(@role).order(occurred_at: :desc).includes(:credential)
     # The checks whose matching said something about this role, newest first.
-    @checks = @role.company.page_checks.where("matches @> ?", [ { posting_id: @role.id } ].to_json)
+    @checks = @role.company.page_checks.where("matches @> ?", [ { posting_id: @role.id } ].to_json).includes(:reused_from)
                    .order(checked_at: :desc).limit(10)
   end
 

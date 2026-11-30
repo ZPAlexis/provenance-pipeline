@@ -4,6 +4,7 @@ module ApplicationHelper
 
   READ_VIA = {
     "render+llm" => "read by the LLM",
+    "assistant" => "read by your AI assistant",
     "reused" => "earlier read reused",
     "render" => "loaded, not read by the LLM"
   }.freeze
@@ -80,6 +81,20 @@ module ApplicationHelper
 
   # A dot of the same color, beside a name in a tab or a chip.
   def actor_dot(actor) = tag.span(class: [ "dot", "by-#{actor_group(actor)}" ], "aria-hidden": true)
+
+  # How a check's roles were read, said of the check itself (4f): a reuse of what your AI assistant read is said so, and
+  # a page a free check left unread is said to wait for it. `reused_from` is best preloaded.
+  def read_label(check)
+    if check.read_via == "reused" && check.reused_from&.read_via == "assistant"
+      safe_join([ actor_dot(AuditEvent::ASSISTANT), " from a page your AI assistant read (opened #{check.reused_from.listings_read_at.utc.to_date})" ])
+    elsif check.read_via == "assistant"
+      safe_join([ actor_dot(AuditEvent::ASSISTANT), " read by your AI assistant" ])
+    elsif check.reason == Verifier::PagesToRead::NEEDS_READING
+      "left for your AI assistant to read: a free check calls no AI"
+    else
+      read_via_label(check.read_via)
+    end
+  end
 
   def read_via_label(read_via)
     return "—" if read_via.blank?
@@ -266,8 +281,12 @@ module ApplicationHelper
     label = actor_badge(event.actor)
     return label unless event.credential
 
-    safe_join([ label, tag.div(link_to("its credential", agent_credential_path(event.credential), title: event.credential.purpose),
-                               class: "small") ])
+    # 4f: a run your AI assistant asked for (a free one: a page it read checked, a description read), and a verdict
+    # from a page it read, are said under the agent that wrote them.
+    asked = ("asked by your AI assistant" if event.credential.issued_by == AuditEvent::ASSISTANT && event.actor != AuditEvent::ASSISTANT)
+    read = ("from a page it read" if asked && event.reasoning.to_s.match?(Verifier::Ingest::FROM_ASSISTANT_READ))
+    credential = link_to("its credential", agent_credential_path(event.credential), title: event.credential.purpose)
+    safe_join([ label, tag.div(safe_join([ credential, ([ " · ", [ asked, read ].compact.join(", ") ].join if asked) ].compact), class: "small") ])
   end
 
   # A page in the top bar (4e step 13: a tab), selected when it is the page you are on.

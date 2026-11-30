@@ -40,7 +40,7 @@
       <span class="summary"><%= run.summary %></span>
       <div class="muted small">
         <%= link_to("Its results", audit_path(view: "checks"), data: { turbo_frame: "_top" }) + " · " if run.kind == "all" %>
-        Finished <%= ago(run.finished_at) %> · cost <%= cost(run.cost_usd) %>
+        Finished <%= ago(run.finished_at) %> · cost <%= cost(run.cost_usd) %><%= " · asked by your AI assistant" if run.requested_by == AuditEvent::ASSISTANT %>
         <%= " · #{run.tally.map { |what, count| "#{count} #{what}" }.join(', ')}" if run.kind.in?(%w[company fit]) && run.tally.present? %>
       </div>
     <% end %>

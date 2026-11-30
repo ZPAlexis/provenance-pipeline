@@ -116,6 +116,11 @@
     "Check now" looks for the role on its own page first, free, then on its company's careers page. Its listing says
     whether the employer still lists it, from the latest check.
   </p>
+  <p>
+    A free check calls no AI: a careers page only a reader can list is left for your AI assistant, which reads it when
+    you ask (the read_careers_pages prompt). The app's own matching then gives the listing from what it read, said so
+    under Checks.
+  </p>
 <% end %>
 
 <div data-controller="tabs">
@@ -140,7 +145,7 @@
             <% match = check.matches.find { |m| m["posting_id"] == @role.id } %>
             <tr>
               <td><%= ago(check.checked_at) %></td>
-              <td><%= outside_link(check.url) %><br><span class="muted small"><%= read_via_label(check.read_via) %></span></td>
+              <td><%= outside_link(check.url) %><br><span class="muted small"><%= read_label(check) %></span></td>
               <td class="num"><%= check.listing_count %></td>
               <td><%= match["verdict"] ? answer_badge(match["verdict"]) : tag.span("inconclusive", class: "badge unsure") %></td>
               <td class="reason"><%= match["reasoning"] %></td>

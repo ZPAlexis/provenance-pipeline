@@ -18,6 +18,9 @@ module Verifier
     ACTOR = "agent:verifier".freeze
     # The matches a role's own page is learned from: its link or own page, or its title, exactly or as a variant.
     LINK_METHODS = %w[link posting_page exact variant].freeze
+    # How a verdict's reasoning says its list came from a page the operator's own AI assistant read (4f), as the pages
+    # find it again.
+    FROM_ASSISTANT_READ = /\bFrom (?:a page|pages) your AI assistant read \(opened /
 
     class InvalidResult < StandardError; end
 

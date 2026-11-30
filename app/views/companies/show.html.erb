@@ -149,10 +149,10 @@
                        "many employers" => check.many_employers }.select { |_, on| on }.keys %>
           <tr>
             <td><%= ago(check.checked_at) %></td>
-            <td class="muted"><%= [ check.purpose, check.step ].compact.join(" · ") %></td>
+            <td class="muted"><%= check.purpose == "reading" ? "your AI assistant's read" : [ check.purpose, check.step ].compact.join(" · ") %></td>
             <td><%= outside_link(check.url) %></td>
-            <td class="muted"><%= read_via_label(check.read_via) %></td>
-            <td><%= check.outcome %><%= " (#{check.reason})" if check.reason %><%= tag.div(flags.join(", "), class: "muted small") if flags.any? %></td>
+            <td class="muted"><%= read_label(check) %></td>
+            <td><%= check.reason == Verifier::PagesToRead::NEEDS_READING ? "left unread" : check.outcome %><%= " (#{check.reason})" if check.reason && check.reason != Verifier::PagesToRead::NEEDS_READING %><%= tag.div(flags.join(", "), class: "muted small") if flags.any? %></td>
             <td class="num"><%= check.listing_count %><%= " of #{check.stated_total}" if check.stated_total %></td>
           </tr>
         <% end %>

@@ -29,15 +29,17 @@
               <% elsif run.kind == "fit" %>
                 <%= link_to "Roles by fit", roles_path(sort: "fit") %> <span class="muted">(the fit of <%= pluralize(run.fit_size, "role") %>)</span>
               <% elsif run.kind == "role" && run.posting %>
-                <%= link_to run.posting.role_title, role_path(run.posting) %> <span class="muted">at <%= run.company.name %></span>
+                <%= link_to run.posting.role_title, role_path(run.posting) %> <span class="muted">at <%= run.company.name %><%= " (free)" if run.free? %></span>
               <% elsif run.kind == "all" %>
-                <%= link_to "All tracked companies", roles_path %> <span class="muted">(<%= run.total ? pluralize(run.total, "company") : "every tracked company" %>)</span>
+                <%= link_to "All tracked companies", roles_path %>
+                <span class="muted">(<%= run.total ? pluralize(run.total, "company") : "every tracked company" %><%= ", free" if run.free? %>)</span>
               <% elsif run.kind == "links" %>
                 <%= link_to "Your links", profile_path(anchor: "links") %> <span class="muted">(read free)</span>
               <% elsif run.board_read? && run.company %>
                 <%= link_to run.company.name, company_path(run.company) %> <span class="muted">(its board, read free)</span>
               <% elsif run.company %>
-                <%= link_to run.company.name, company_path(run.company) %> <span class="muted">(its careers page)</span>
+                <%= link_to run.company.name, company_path(run.company) %>
+                <span class="muted">(its careers page<%= run.request["after"] == "reading" ? ", free, after your AI assistant read it" : (", free" if run.free?) %>)</span>
               <% else %>
                 <span class="muted"><%= run.kind.humanize %></span>
               <% end %>

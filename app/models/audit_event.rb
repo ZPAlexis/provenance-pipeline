@@ -17,6 +17,8 @@ class AuditEvent < ApplicationRecord
 
   # The one human operator. Their writes need no credential until a login exists (Stage 4).
   OPERATOR = "human:operator".freeze
+  # The operator's own AI assistant, through the MCP server (2d), each save under a credential for that call.
+  ASSISTANT = "agent:assistant".freeze
 
   scope :denied, -> { where(action: "denied") }
 
