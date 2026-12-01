@@ -37,7 +37,7 @@ So I built one, and I use it for my own job search.
 | | |
 |---|---|
 | **Agents** | 6 agents, plus the review queue's system grant: 19 permission types in all, and 8 decisions only the operator can make |
-| **AI** | Claude through the Anthropic API: Haiku 4.5 reads pages, settles near-miss matches and weighs fit; Opus 5.5 writes drafts and resume reviews. Structured outputs, each prompt versioned, each call's cost on the record |
+| **AI** | Claude through the Anthropic API: Haiku 4.5 reads pages, settles near-miss matches and weighs fit; Opus 5.5 writes drafts and resume reviews; or, in a free check, the operator's own AI assistant reads the pages through MCP, on their subscription. Structured outputs, each prompt versioned, each call's cost on the record |
 | **MCP** | A server of 34 tools and 10 prompts, through which the operator's AI assistant reads the record and saves its work, under a credential for each call. Any MCP client should work; only Claude Desktop has been tested so far |
 | **Governance** | Permission sets and field-level security for AI agents: a credential per run, checked at every write down to the fields it sets; refused writes on the record; an append-only audit log, enforced by the database |
 | **Data** | Careers pages read in a real browser, robots.txt honored; five job boards read through their own feeds (Greenhouse, Lever, Ashby, Workday, Oracle Cloud) |
@@ -61,7 +61,7 @@ The job search is the test bed; the patterns are the ones a RevOps or GTM team b
 | Enrichment and verification at the source | Checking a role at the employer's own careers page or job board: a hiring signal read at its source, never an aggregator's copy, and "closed" only when the whole list was read | [12 of 12](#measured-results) |
 | Waterfall enrichment | A company's careers page found cheapest and most certain step first (the page on record, common paths, homepage links, a guessed job board its vendor confirms, an LLM pick last), each find with a confidence; a low one waits for a person | [87% found again](#measured-results) |
 | Enrichment imports | Clay CSV exports, each field written kept as a before-and-after diff in the audit log | [Schema](docs/schema.md) |
-| Unit economics per enriched record | A cost per page read, gated behind cheap checks: free job-board feeds first, an unchanged page reuses its last read, every model call's cost on the record | [137 companies for $1.17](#measured-results) |
+| Unit economics per enriched record | A cost per page read, gated behind cheap checks: free job-board feeds first, an unchanged page reuses its last read, every model call's cost on the record; or nothing at all, a free check leaving the reading to the operator's own AI assistant | [137 companies for $1.17](#measured-results) |
 | Funnel analytics | Stage conversion and days in each stage, from dated stage changes; how long roles stay listed; AI cost by purpose; raw SQL over the record | The dashboard, `analytics:report` |
 | How to roll AI out to a GTM team safely | Autonomy earned per kind of decision, on measured agreement: agents recommend, the operator decides, and no kind acts on its own yet | [9 of 11 agreed](#measured-results) |
 
@@ -117,7 +117,7 @@ Measured on the operator's real target list, which stays out of the repo; the te
 - **Roles no longer listed:** of the 192 roles checked at the employer's own page between 2026-10-02 and 2026-11-03, 38 were no longer listed, about 1 in 5: 31 already gone at their first check, and 7 closed while being watched.
 - **Finding careers pages (2026-09-30):** the known pages of 71 labelled companies were hidden and found again: 59 of 68 measured correct (87%), none wrong at high or medium confidence.
 - **Recommendations against decisions (as of 2026-11-16):** the AI assistant made 11 recommendations, and 9 matched the operator's decision, measured per kind of decision. Of 89 questions, the operator decided 87 and 2 settled themselves. No kind has been granted autonomy.
-- **Cost (2026-10-14):** 137 companies checked in about 47 minutes for $1.17. Since the cost pass, a check pays the AI to read a page only when its role links changed or its last full read is more than 14 days old, and a free job board is read in its place when it lists the same roles. Checks run when the operator asks: there is no schedule yet.
+- **Cost (2026-10-14):** 137 companies checked in about 47 minutes for $1.17. Since the cost pass, a check pays the AI to read a page only when its role links changed or its last full read is more than 14 days old, and a free job board is read in its place when it lists the same roles. Checks run when the operator asks: there is no schedule yet. Since 4f a check can also run free, the pages that need reading read by the operator's own AI assistant on their subscription; how its reading compares with the app's AI's is measured by `verifier:compare_reads`, with no figures yet.
 - **Traceability (as of 2026-11-19):** 1,850 recorded changes, in an audit log that is append-only in the database. None was refused in real use; refusals are proven in the tests.
 - **Prompts, before they ship:** the agents' prompts were smoke-tested against the API on made-up records. At 4c, that caught the fit scorer citing resume lines for role preferences only the background states, fixed before it shipped.
 
@@ -205,7 +205,7 @@ Built in stages, each decided, built step by step, and recorded as built. [Every
 - **solid_queue** — for a schedule, once there is a host; until then the verifier runs on demand
 - **Hotwire (Turbo, Stimulus) and importmap** — the operator's pages, plain Rails views with no build step
 - **Python + Playwright** — agent workers (managed with uv). Required rather than preferred: the verification step needs headless rendering plus LLM tooling, and both are strongest there.
-- **Claude, through the Anthropic API** — Haiku 4.5 reads pages, decides near-miss matches, and weighs fit; Opus 5.5 writes drafts and resume reviews. The key stays outside the repo and reaches the worker process alone.
+- **Claude, through the Anthropic API** — Haiku 4.5 reads pages, decides near-miss matches, and weighs fit; Opus 5.5 writes drafts and resume reviews. Through MCP, the operator's own AI assistant can do the reading and the writing instead, on their subscription. The key stays outside the repo and reaches the worker process alone.
 - **MCP, through the Ruby SDK (gem `mcp`)** — the server the operator's AI assistant connects to (any MCP client should work; only Claude Desktop has been tested so far)
 - **fx** — database functions and triggers in migrations and `schema.rb`, so the audit log's append-only trigger is rebuilt wherever the schema loads (the test database, CI, a fresh setup)
 - **RSpec, RuboCop, Brakeman, bundler-audit**; ruff and pytest for the worker

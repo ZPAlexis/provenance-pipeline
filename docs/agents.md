@@ -38,7 +38,7 @@ How well a role fits the operator, so they can see which roles to apply to first
 - **Scoped like any agent.** The fit scorer holds `fit:write` alone: it writes a role's fit score (each role scored 0 to 100 against the resume, with its matches by line, its gaps and why, and the Background fit beside it) and the LLM call that weighed it, and it can't track, archive or touch a role.
 - **Or on the operator's subscription, by meaning.** Through MCP, the operator's own AI assistant weighs roles by the same rules and saves the scores. It can also find roles: it names the titles a role like the operator's goes by, the suggester's rules run over the stored lists with those titles, and it suggests the ones it judges may fit (marked as its own) whose own page still has them, then weighs them. See [The MCP server](mcp.md).
 
-The drafter and the fit scorer are the agents whose work is the model's. Without an API key their runs stop and say so; everything else keeps working, and the MCP path does the same work on the operator's own subscription.
+The drafter and the fit scorer are the agents whose work is the model's. Without an API key their runs stop and say so; everything else keeps working, and the MCP path does the same work on the operator's own subscription. The verifier's reading of a careers page is the model's work too: since 4f, without a key (or in a free check) a page that needs reading is left for the operator's AI assistant, which reads it through MCP, and the app's own matching records the verdicts from its read.
 
 ## The review queue
 

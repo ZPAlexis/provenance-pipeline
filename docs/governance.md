@@ -40,7 +40,7 @@ The operator's own AI assistant (Claude or another, through [MCP](mcp.md)) holds
 It may never:
 
 - track or archive anything on its own judgment
-- set a verdict, a company's name, careers page or kind
+- set a verdict (those from a page it read are the app's own matching's, written by the verifier), a company's name, careers page or kind
 - decide a review item or make the write it recommends
 - edit, approve or delete what it saved
 - delete a contact
@@ -58,7 +58,7 @@ It may never:
 - **What the database deletes with a record is on the record too.** A withdrawn suggestion takes its fit scores with it: each gets its own destroy event first, in the form its creation took (its score, counts and hashes, never the resume's text), and its description versions are counted in the role's. A deleted contact's links to applications each get theirs, as one unlinked by hand does.
 - **The review queue's bookkeeping** is worked out from the record, not an agent's judgment: it writes under a grant fixed in code, checked by the same guard, limited to review items.
 - **The operator's own writes are not checked** while the app is local, single-user and has no login; a login comes before it is ever deployed.
-- **Reads through MCP are read-only by construction:** every read tool's call runs inside a read-only transaction. Writes through MCP go through save tools, each under a credential for that one call.
+- **Reads through MCP are read-only by construction:** every read tool's call runs inside a read-only transaction. Writes through MCP go through save tools, each under a credential for that one call; a run tool starts one of the verifier's free runs (a role's description read, a careers page opened for the assistant to read), under the verifier's own credential, naming the assistant as who asked.
 - **Viewing a page writes nothing.** A check left queued or running past its time (the server stopped mid-way) shows as cut off and is polled no more; its row says so when the next check starts, and a queued one whose time ran out isn't run when its turn comes.
 
 The Agents page shows each agent's scopes as the code defines them, the credentials its runs held with what each wrote and was refused, and every refused write. The Audit log page holds every event, the operator's included, narrowed by who made it, the kind of record, the action, the days, one record or the credential behind it, and an attribute it changed, who made each shown as a colored badge (you, your AI assistant, the app's agents, the system); its Check results tab lists what each check of all tracked companies found. The dashboard's agents tab lists the runs asked for lately and who asked for each.
