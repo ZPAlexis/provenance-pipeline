@@ -85,8 +85,9 @@ module ApplicationHelper
   # How a check's roles were read, said of the check itself (4f): a reuse of what your AI assistant read is said so, and
   # a page a free check left unread is said to wait for it. `reused_from` is best preloaded.
   def read_label(check)
-    if check.read_via == "reused" && check.reused_from&.read_via == "assistant"
-      safe_join([ actor_dot(AuditEvent::ASSISTANT), " from a page your AI assistant read (opened #{check.reused_from.listings_read_at.utc.to_date})" ])
+    source = check.source_read
+    if check.read_via == "reused" && source.read_via == "assistant"
+      safe_join([ actor_dot(AuditEvent::ASSISTANT), " from a page your AI assistant read (opened #{source.listings_read_at.utc.to_date})" ])
     elsif check.read_via == "assistant"
       safe_join([ actor_dot(AuditEvent::ASSISTANT), " read by your AI assistant" ])
     elsif check.reason == Verifier::PagesToRead::NEEDS_READING

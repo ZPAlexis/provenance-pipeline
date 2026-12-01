@@ -586,6 +586,42 @@ namespace :verifier do
     end
   end
 
+  desc "How your AI assistant's reads of careers pages compare with the app's AI's latest read of each page before it " \
+       "(4f): roles both found, found by one alone, and the list's flags, split by whether the page's text was the same " \
+       "at both reads (only those measure the reading alone). Reads the record only; counts, never names. [SINCE=2026-11-30]"
+  task compare_reads: :environment do
+    since = Date.iso8601(ENV["SINCE"]) if ENV["SINCE"].present?
+    pairs = Verifier::ReadComparison.pairs(since:)
+    next puts("No page your AI assistant read has an earlier read by the app's AI to compare it with.") if pairs.empty?
+
+    said = lambda do |label, group|
+      totals = Verifier::ReadComparison.totals(group)
+      next puts("#{label}: none.") if group.empty?
+
+      rate = if totals.pages < Analytics::FLOOR
+        "too few pages for a rate (#{totals.pages} of the #{Analytics::FLOOR} it needs)"
+      elsif totals.agreement
+        "#{(totals.agreement * 100).round}% found by both"
+      end
+      puts "#{label}: #{totals.pages} #{'page'.pluralize(totals.pages)}. Roles: #{totals.both} found by both, " \
+           "#{totals.only_earlier} by the app's AI alone, #{totals.only_assistant} by your AI assistant alone" \
+           "#{"; #{rate}" if rate}. Titles differing on the same link: #{totals.titles_differ}. " \
+           "Pages whose list flags differ: #{totals.flags_differ}."
+    end
+    puts "Pages your AI assistant read, each beside the app's AI's latest read of it before: #{pairs.size}."
+    said.call("The page's text the same at both (the reading alone)", pairs.select(&:same_text))
+    said.call("The page's text changed between them (reading and the page's own changes)", pairs.reject(&:same_text))
+    puts "\nPage by page (no names):"
+    pairs.each_with_index do |pair, index|
+      flags = pair.flags_differ.any? ? "; flags differ: #{pair.flags_differ.join(', ')}" : ""
+      puts format("  #%-3d %-12s %3d both, %3d the app's AI alone, %3d your assistant alone, %d days apart%s",
+                  index + 1, pair.same_text ? "same text" : "changed", pair.both, pair.only_earlier, pair.only_assistant,
+                  pair.days_apart, flags)
+    end
+  rescue Date::Error
+    abort "SINCE is a day, as #{Date.current.iso8601}."
+  end
+
   desc "The careers pages a free check left unread (4f): each tracked company's page that needs reading, oldest " \
        "first, for your AI assistant to read, or a check with the app's AI. Reads the record only."
   task to_read: :environment do

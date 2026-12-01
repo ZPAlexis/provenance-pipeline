@@ -45,6 +45,7 @@ bin/rails "verifier:status[company name or id]"  # one company: its page, checks
 bin/rails "verifier:extract[https://...]"        # read one careers page and list what it shows; records nothing (MODEL=)
 bin/rails verifier:verify                        # check all tracked companies: the plan and its cost; GO=1 runs it (FREE=1: no AI)
 bin/rails verifier:to_read                       # the careers pages a free check left unread, oldest first (4f)
+bin/rails verifier:compare_reads                 # your AI assistant's reads beside the app's AI's, counts only (SINCE=)
 bin/rails verifier:changes                       # what changed since the check before the latest (FROM=), as the audit log's Check results
 bin/rails "verifier:describe[posting_id]"        # read a role's description (ROLES=applications|tracked for many); free
 bin/rails verifier:find_boards                   # free boards listing the same roles as LLM-read pages (no API cost)

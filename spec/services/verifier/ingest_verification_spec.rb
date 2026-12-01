@@ -185,6 +185,21 @@ RSpec.describe Verifier::Ingest, "#verification" do
     expect(check.llm_calls).to be_empty
   end
 
+  # Found 2026-11-30 (4f step 6): a reuse of a reuse named the reuse, so the read that listed the roles (the app's AI's,
+  # or the operator's AI assistant's) was lost from the second check after it.
+  it "links a reuse of a reuse to the read that listed the roles, never to the reuse" do
+    earlier = create(:page_check, company: company, purpose: "reading", read_via: "assistant", url: company.careers_page_url,
+                                  checked_at: Time.utc(2026, 11, 28, 12), listings_read_at: Time.utc(2026, 11, 28, 12))
+    first = create(:page_check, company: company, purpose: "verification", url: company.careers_page_url, read_via: "reused",
+                                reused_from: earlier, checked_at: Time.utc(2026, 11, 29, 12))
+    again = page(method: "reused", llm: nil, reused_from: first.id, listings_read_at: "2026-11-28T12:00:00+00:00")
+
+    ingest.verification(result(verdict("verified_live"), checks: [ again ]))
+
+    expect(company.page_checks.where(read_via: "reused").order(:created_at).last.reused_from).to eq(earlier)
+    expect(posting.audit_events.sole.reasoning).to include("From a page your AI assistant read (opened 2026-11-28).")
+  end
+
   it "refuses a check that claims to reuse another company's read, writing nothing" do
     foreign = create(:page_check)
     reused = page(method: "reused", llm: nil, reused_from: foreign.id, listings_read_at: "2026-09-28T12:00:00+00:00")

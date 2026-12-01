@@ -83,7 +83,7 @@ module Verifier
       ApplicationRecord.transaction do
         checks = result["checks"].map { |check| record_check(company, check, purpose: "verification") }
         # 4f: the pages whose listings came from the operator's own AI assistant's read, said in each verdict's reasoning.
-        @read_by_assistant = checks.filter_map(&:reused_from).select { |read| read.read_via == "assistant" }
+        @read_by_assistant = checks.filter_map { |check| check.reused_from&.source_read }.select { |read| read.read_via == "assistant" }
         record_matches(checks.first, result) if checks.any?
         tally = result["verdicts"].each_with_object(Hash.new(0)) do |verdict, counts|
           counts[apply_verdict(postings.fetch(verdict["posting_id"]), verdict, result)] += 1
@@ -243,7 +243,7 @@ module Verifier
         input_truncated: check["input_truncated"] || false,
         listings: check["listings"] || [],
         listings_read_at: check["listings_read_at"],
-        reused_from: reused_read(company, check["reused_from"]),
+        reused_from: reused_read(company, check["reused_from"])&.source_read, # the read that listed them, never a reuse (4f)
         notes: check["notes"],
         content_hash: check["content_hash"],
         checked_at: check["checked_at"],

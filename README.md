@@ -18,7 +18,7 @@ AI agents do the legwork: they check at each employer's own careers page whether
 
 **Why "provenance":** every change on record says where it came from: who made it, under which permission, and why.
 
-> **Status:** in use for my own job search, running locally. Now: checks that can run through my own AI assistant instead of paid API calls, and it adds to an application's notes when I say. Next: a demo on made-up data, with a version of the app that's easy to run locally. [Build history](docs/build-stages.md).
+> **Status:** in use for my own job search, running locally. Just finished: checks that can run through my own AI assistant instead of paid API calls, and it adds to an application's notes when I say. Next: a demo on made-up data, with a version of the app that's easy to run locally. [Build history](docs/build-stages.md).
 
 **Contents:** [Why I built it](#why-i-built-it) · [How it was built](#how-it-was-built) · [At a glance](#at-a-glance) · [GTM mapping](#how-this-maps-to-gtm-work) · [The permission model](#the-permission-model) · [Measured results](#measured-results) · [How it works](#how-it-works) · [The first agent](#the-first-agent-verifying-roles-at-the-source) · [Design principles](#design-principles) · [Build stages](#build-stages) · [Stack](#stack) · [Quickstart](#quickstart) · [Tests](#tests) · [Documentation](#documentation) · [Note on data](#note-on-data)
 
@@ -42,7 +42,7 @@ So I built one, and I use it for my own job search.
 | **Governance** | Permission sets and field-level security for AI agents: a credential per run, checked at every write down to the fields it sets; refused writes on the record; an append-only audit log, enforced by the database |
 | **Data** | Careers pages read in a real browser, robots.txt honored; five job boards read through their own feeds (Greenhouse, Lever, Ashby, Workday, Oracle Cloud) |
 | **Measured** | 58 of 59 verdicts right on fresh reads, and every role reported closed was closed (12 of 12); 87% of hidden careers pages found again ([AI evaluation](#measured-results)) |
-| **Quality** | 998 RSpec examples and 360 worker tests; RuboCop, Brakeman, bundler-audit and ruff; CI on every push |
+| **Quality** | 1,003 RSpec examples and 360 worker tests; RuboCop, Brakeman, bundler-audit and ruff; CI on every push |
 | **Stack** | Ruby on Rails 8.1, PostgreSQL 16, Python 3.13, the Claude API, MCP ([in full](#stack)) |
 
 ## How this maps to GTM work
@@ -196,7 +196,7 @@ Built in stages, each decided, built step by step, and recorded as built. [Every
 | 4c — Background, and fit read two ways | A background in three parts, each read only by what may use it; the ATS fit and the Background fit, through [MCP](docs/mcp.md) first, then in the app's own agents | 2026-11-12 |
 | 4d — Screen risk, and your links | Each role's must-haves read one by one, one the resume doesn't show capping the fit; the operator's own website and GitHub read free, and the lines that apply to each role read as extended background | 2026-11-18 |
 | 4e — The first major review of the pages | From the operator's own use: tabs inside the detail pages, a role's fit first, the AI assistant's work in every record's history, a check of every tracked company, a role added by its link alone, the dashboard and analytics in one page, check results in the audit log, and a top bar of tabs | 2026-11-26 |
-| 4f — Checks through the AI assistant | A check of every tracked company with the AI's reading done by the operator's own AI assistant, on their subscription; first, the assistant adding to an application's notes on their word | under way |
+| 4f — Checks through the AI assistant | A free check of every tracked company, the pages that need reading read by the operator's own AI assistant on their subscription and the verdicts recorded by the app's own matching; and the assistant adding to an application's notes on their word | 2026-11-30 |
 | Next | Stage 5, a demo on made-up data and a version of the app that's easy to run locally | |
 
 ## Stack
@@ -229,7 +229,7 @@ There is no demo data yet: the record is built from the operator's own target li
 
 `bin/ci` runs everything the project is held to, locally: RuboCop, the gem and importmap audits, Brakeman, the privacy check, RSpec (`bundle exec rspec`), and the worker's lint and tests (`uv run ruff check .`, `uv run pytest`). GitHub's workflow runs the same on every push, the privacy check aside, which needs the record. No test calls the AI.
 
-The accuracy tests behind the measured figures (1.2b, 1.2c) run locally against the private target list, so they aren't part of CI: `verifier:test_resolution` (hide each labelled company's known careers page and find it again), `verifier:test_a` (can the renderer extract listings at all: every careers page with a recorded roles count read, its count within 25% or 3 of the recorded one), and `verifier:test_b` (verify the labelled roles end to end: `REPLAY=1` replays each company's latest verification run, whole, with the worker's own answer to whether it read the whole list, at no API cost (runs from 1.4 on); `FRESH=1` reads the pages now).
+The accuracy tests behind the measured figures (1.2b, 1.2c) run locally against the private target list, so they aren't part of CI: `verifier:test_resolution` (hide each labelled company's known careers page and find it again), `verifier:test_a` (can the renderer extract listings at all: every careers page with a recorded roles count read, its count within 25% or 3 of the recorded one), and `verifier:test_b` (verify the labelled roles end to end: `REPLAY=1` replays each company's latest verification run, whole, with the worker's own answer to whether it read the whole list, at no API cost (runs from 1.4 on); `FRESH=1` reads the pages now). Since 4f, `verifier:compare_reads` sets each page the operator's AI assistant read beside the app's AI's latest read of it (roles both found, found by one alone, the list's flags), split by whether the page's text was the same at both: free, counts only.
 
 ## Documentation
 

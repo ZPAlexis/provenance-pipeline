@@ -94,10 +94,12 @@ module Verifier
     def full_read_cost(company)
       latest = company.page_checks.where(purpose: "verification").order(checked_at: :desc).first or return
       checks = company.page_checks.where(run_id: latest.run_id, purpose: "verification").includes(:reused_from)
-      return if checks.any? { |check| check.reused_from&.read_via == "assistant" }
+      # Each page at the read that listed its roles, through reuses of reuses (found 2026-11-30: a second reuse in a row
+      # named the first, so its page cost nothing here and a check could say "at most $0").
+      reads = checks.map(&:source_read)
+      return if reads.any? { |read| read.read_via == "assistant" }
 
-      reads = checks.map { |check| check.read_via == "reused" ? check.reused_from_id : check.id }.compact
-      LlmCall.where(page_check_id: reads, purpose: "extract").sum(:cost_usd).to_f
+      LlmCall.where(page_check_id: reads.map(&:id), purpose: "extract").sum(:cost_usd).to_f
     end
   end
 end

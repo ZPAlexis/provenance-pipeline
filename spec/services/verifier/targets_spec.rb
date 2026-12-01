@@ -53,6 +53,17 @@ RSpec.describe Verifier::Targets do
       expect(Verifier::CheckNow.known_cost?(company)).to be(false)
     end
 
+    # Found 2026-11-30: rows from before 4f may name a reuse as what they reused; its page then cost nothing here.
+    it "costs a reuse of a reuse at the read that listed the roles" do
+      origin = read(at: 6.days.ago)
+      create(:llm_call, page_check: origin, cost_usd: 0.03)
+      first = read(read_via: "reused", reused_from: origin, at: 4.days.ago, run_id: "20261126T120000Z-verify")
+      read(read_via: "reused", reused_from: first, at: 2.days.ago, run_id: "20261128T120000Z-verify")
+
+      expect(described_class.full_read_cost(company)).to be_within(1e-9).of(0.03)
+      expect(company.page_checks.order(:checked_at).last.source_read).to eq(origin)
+    end
+
     it "takes a read made before reuse existed as read when it was checked" do
       legacy = read(at: Time.utc(2026, 10, 1, 12))
 
