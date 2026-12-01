@@ -1,5 +1,6 @@
 module Verifier
-  # The read a proposed company gets when it is tracked (4b), by the operator or by their own client on their word:
+  # The read a proposed company gets when it is tracked (4b), by the operator or by their own client on their word, and
+  # (4g) a company the client adds by a link on its ATS board:
   # at once, and always free. The worker runs with no API key at all, so nothing it does can reach the LLM: it reads
   # the board the proposal named through the board's own API, and says whose it is as the resolver says of a board it
   # guessed (the vendor records the same company name, or the board's page links to the company's site). The careers
@@ -13,11 +14,14 @@ module Verifier
     module_function
 
     # The board to read: the one the proposal's own free read saw, unless that was another company's, else a known
-    # board among the links the client gave. Nil when there is none.
+    # board among the links the client gave. Since 4g, for a company added by a link on its ATS board (by the operator's
+    # own client, on their word): that board, its page to try first, while no page is watched. Nil when there is none.
     def link(company)
-      proposal = company.proposal or return
-      seen = proposal["seen"] || {}
-      (seen["board"] unless seen["owner"] == "another company's") || Proposals.board_url([ proposal["link"], *proposal["links"] ])
+      if (proposal = company.proposal)
+        seen = proposal["seen"] || {}
+        return (seen["board"] unless seen["owner"] == "another company's") || Proposals.board_url([ proposal["link"], *proposal["links"] ])
+      end
+      Proposals.board_url([ company.careers_page_url ]) unless company.resolution_status == "resolved"
     end
 
     # Starts the read once the tracking that called it commits: in the background, on its company's check run (one at

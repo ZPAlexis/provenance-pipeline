@@ -138,6 +138,40 @@ RSpec.describe Verifier::CheckNow do
     end
   end
 
+  # 4g: a role added by its link at a company with no page watched: a free check reads its own page alone, never its
+  # company's, which it has none of; settled there, or nothing written, and why.
+  describe "a free check of a role whose company has no page" do
+    let(:unwatched) { create(:company, name: "Contoso", domain: "contoso.example") }
+    let(:role) { create(:posting, company: unwatched, role_title: "Sales Engineer", job_url: "https://contoso.example/careers/42") }
+
+    it "reads its own page alone, given in place of its company's" do
+      worker = worker_class.new([ verification(verdicts: [ verdict("verified_live") ]).merge("target_id" => unwatched.id, "url" => role.job_url) ])
+
+      outcome = described_class.role(role, worker: worker, free: true)
+
+      expect(worker.asked[:targets].sole).to include(url: "https://contoso.example/careers/42", board: nil, previous: [])
+      expect(outcome).to have_attributes(answer: "verified_live", summary: /Its own page is up/)
+      expect(role.reload.verification_state).to eq("verified_live")
+      expect(AgentCredential.where(purpose: "check now: Sales Engineer at Contoso (free, its own page)")).to exist
+    end
+
+    it "says why when its own page doesn't settle it, and writes nothing" do
+      own = { "url" => role.job_url, "checked_at" => "2026-12-01T12:00:00+00:00", "outcome" => "ok", "method" => "render",
+              "reason" => "role_not_shown", "notes" => "The role's own page does not show the role." }
+      left = { "url" => role.job_url, "checked_at" => "2026-12-01T12:00:01+00:00", "outcome" => "error", "reason" => "needs_reading", "method" => "render" }
+      result = verification(verdicts: [], checks: [ left, own ]).merge("target_id" => unwatched.id, "url" => role.job_url, "outcome" => "error",
+                                                                       "reason" => "needs_reading")
+
+      outcome = described_class.role(role, worker: worker_class.new([ result ]), free: true)
+
+      expect(outcome.answer).to be_nil
+      expect(outcome.summary).to start_with("The role's own page does not show the role. Contoso has no careers page on record to look " \
+                                            "for it on, and a free check doesn't look for one: nothing was written.")
+      expect(role.reload.verification_state).to eq("pending")
+      expect(Verifier::PagesToRead.list([ unwatched ])).to be_empty # its own page is never a careers page to read
+    end
+  end
+
   # 4f: with no API key set, every check is a free one: nothing to pay, a careers page never searched for (that takes the
   # AI), and a page that needs reading left for the operator's AI assistant, said so.
   describe "a free check" do

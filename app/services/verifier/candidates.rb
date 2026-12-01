@@ -53,7 +53,8 @@ module Verifier
           resolution_status: "resolved", resolution_method: "manual", resolution_confidence: "confirmed",
           resolution_candidate_url: nil, resolution_failure: nil, resolved_at: Time.current
         )
-        AuditEvent.record_write!(company, actor: actor, reasoning: "Set by hand. #{reasoning}")
+        # 4g: one the operator gave their AI assistant is set on their word, not by hand.
+        AuditEvent.record_write!(company, actor: actor, reasoning: "#{actor == ACTOR ? 'Set by hand' : "Set on the operator's word"}. #{reasoning}")
         ReviewQueue.sync!(company, actor: actor)
       end
     end

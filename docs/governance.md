@@ -30,7 +30,7 @@ The operator's own AI assistant (Claude or another, through [MCP](mcp.md)) holds
 - `postings:suggest`: propose a role it judged may fit, from the stored lists, marked as its own
 - `fit:write`: how well a role fits, as it weighed it
 - `review:recommend`: a recommended decision on an open review item, as the review agent: one of its own actions, with why
-- `watchlist:curate` (4a): on the operator's word, with their reason: track or archive a role or a company, add a role to a company they track, tracked and never checked, or change a role's own page; and (4b) start the free read of the board of a company proposed to them that it tracks
+- `watchlist:curate` (4a): on the operator's word, with their reason: track or archive a role or a company, add a role to a company they track, tracked and never checked, or change a role's own page; and (4b) start the free read of the board of a company proposed to them that it tracks; and (4g) add a company or a role by its link: the company tracked, as the link names it, with a page to try first, or a careers page the operator gives (watched as given, on their word, never in place of one watched), its website as its domain where it has none, a role on its ATS board waiting for its title (its first check reads it, free), a company they archived tracked again only when they say so; and ask for the free read of the board the link is on, and the free check after adding (no AI anywhere, no ceiling)
 - `companies:suggest` (4b): propose a company that may fit, as suggested, with its name, domain and why, never tracked and never with a careers page
 - `company_reviews:write` (4b): a review of how well a company fits the company preferences, as it researched it, never edited or deleted
 - `company_preferences:write` (4b): on the operator's word, the company preferences alone, never the rest of the profile
@@ -40,7 +40,7 @@ The operator's own AI assistant (Claude or another, through [MCP](mcp.md)) holds
 It may never:
 
 - track or archive anything on its own judgment
-- set a verdict (those from a page it read are the app's own matching's, written by the verifier), a company's name, careers page or kind
+- set a verdict (those from a page it read are the app's own matching's, written by the verifier), a company's name or kind, or a careers page the operator didn't give (4g: one they give is watched as given, never in place of one watched)
 - decide a review item or make the write it recommends
 - edit, approve or delete what it saved
 - delete a contact

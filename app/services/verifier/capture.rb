@@ -53,11 +53,13 @@ module Verifier
     # kept as the one to try first while the company has no watched page. A careers page given apart (4a) is
     # watched as given, set by hand, so the company is watched with no read; one already watched is never changed
     # here. Nothing is written when anything is refused.
-    def company!(input, name: nil, page: nil, actor: ACTOR)
+    # Since 4g the operator's own AI assistant adds one so too, on their word (`actor`, with their reason in `note`): a
+    # company they archived is tracked again only when they say so (`track_again`), never on its own.
+    def company!(input, name: nil, page: nil, actor: ACTOR, note: nil, track_again: false)
       link = parse(input)
       given = careers_page(page) if page.to_s.strip.present? # refused, if it is, before anything is written
       ApplicationRecord.transaction do
-        added = company_from(link, name, actor)
+        added = company_from(link, name, actor, note:, track_again:)
         given ? watched_at!(added, given, actor) : added
       end
     end
@@ -76,7 +78,7 @@ module Verifier
     # when the operator adds it to a company not watched yet; and a careers-page link showing an ATS posting (gh_jid,
     # ashby_jid) is added as that posting when the company's board there is on record.
     def role!(link:, title: nil, location: nil, source: nil, company_name: nil, company: nil, website: nil, check: false, note: nil,
-              actor: ACTOR)
+              actor: ACTOR, track_again: false)
       title = title.to_s.squish
       pasted = own = parse(link, role: true)
       domain = website_domain(website)
@@ -88,7 +90,7 @@ module Verifier
       ApplicationRecord.transaction do
         known = by_source(source)
         elsewhere!(known, company) if known && company
-        added = company_from(own, company_name, actor) unless known || company
+        added = company_from(own, company_name, actor, note:, track_again:) unless known || company
         company ||= known&.company || added.company
         board_elsewhere!(company, own) if domain && added
         notes = [ (gave_website!(company, domain, actor) if domain && added) ]
@@ -99,7 +101,7 @@ module Verifier
           own = parse(posting, role: true) if posting
         end
         # A role found by where it was found, at a company archived, or a role added at a company proposed (4b).
-        again = chosen_again(company, own.url, actor) if known || company.suggested?
+        again = chosen_again(company, own.url, actor, track_again:) if known || company.suggested?
         known ||= by_link(company, own.url) || (by_link(company, pasted.url) if posting) || (by_title(company, title) if title.present?)
         note = [ ("Pasted as #{pasted.url}." if posting), note.to_s.squish.presence ].compact.join(" ").presence
         placed = known ? choose!(known, own, source, note, actor) : create_role!(company, own, title.presence, location, source, check, note, actor)
@@ -280,11 +282,11 @@ module Verifier
       nil
     end
 
-    def company_from(link, name, actor)
+    def company_from(link, name, actor, note: nil, track_again: false)
       company = existing(link, name)
-      return create!(link, name, actor) unless company
+      return create!(link, name, actor, note:) unless company
 
-      again = chosen_again(company, link.url, actor)
+      again = chosen_again(company, link.url, actor, track_again:)
       note = if company.resolution_status == "resolved"
         "#{company.name} is #{'already ' unless again}watched."
       elsif company.resolution_status == "candidate"
@@ -299,8 +301,14 @@ module Verifier
     # A company the operator archived, chosen again by pasting a link to it, or to a role there (4a): tracked again,
     # its roles archived with it left as they are. A company proposed to them (4b), chosen the same way, is tracked, its
     # board read at once, free. Returns what was done, in a sentence, or nil.
-    def chosen_again(company, url, actor)
+    # The operator's own AI assistant (4g) tracks an archived company again only when they say so (`track_again`): one
+    # archived was declined or let go, and pasting its link to the client is not choosing it again.
+    def chosen_again(company, url, actor, track_again: false)
       return if company.tracked?
+      if company.dismissed? && actor != ACTOR && !track_again
+        raise ArgumentError, "#{company.name} is archived: you declined it or let it go. Ask the operator; if they want it " \
+                             "back, add it again saying so (track_again)"
+      end
 
       proposal = company.suggested?
       Tracking.track_company!(company, note: "Added by URL: #{url}.", with_roles: false, actor: actor)
@@ -322,11 +330,13 @@ module Verifier
       by_board || by_page || (link.domain ? named.where(domain: [ nil, link.domain ]) : named).first
     end
 
-    def create!(link, name, actor)
+    def create!(link, name, actor, note: nil)
       company = Company.new(name: name.presence&.strip || link.name, domain: link.domain, careers_page_url: link.page)
       ApplicationRecord.transaction do
         company.save!
-        AuditEvent.record_write!(company, actor: actor, reasoning: "Added by URL: #{link.url}.")
+        AuditEvent.record_write!(company, actor: actor,
+                                          reasoning: [ "Added by URL#{" #{Tracking.by(actor)}" unless actor == ACTOR}: #{link.url}.",
+                                                       note.to_s.squish.presence ].compact.join(" "))
       end
       Added.new(company: company, created: true, note: "#{company.name} added.")
     end

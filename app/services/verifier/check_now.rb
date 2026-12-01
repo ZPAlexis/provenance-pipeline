@@ -101,6 +101,7 @@ module Verifier
     # page that needs reading is left for the operator's own AI assistant.
     def role(posting, worker: nil, finder: nil, issued_by: AuditEvent::OPERATOR, free: false)
       worker ||= Worker.new(run_dir: Worker.dir_for("check"), free:)
+      return own_page_only(posting, worker, issued_by:) if free && posting.company.resolution_status != "resolved" && posting.job_url
       with_page(posting.company, finder, issued_by:, free:) do
         start = -> { worker.run([ Targets.check(posting) ], command: "check") }
         record(start, purpose: "check now: #{posting.role_title} at #{posting.company.name}#{' (free)' if free}", issued_by:) do |result, verdicts|
@@ -113,6 +114,23 @@ module Verifier
     def company(company, worker: nil, finder: nil, issued_by: AuditEvent::OPERATOR, free: false)
       worker ||= Worker.new(run_dir: Worker.dir_for("verify"), free:)
       with_page(company, finder, issued_by:, free:) { read_list(company, worker, issued_by:, free:) }
+    end
+
+    # A free check of a role whose company has no page watched (4g: a role added by its link, at a company new to the
+    # record): its own page alone, as every role's check starts, since a free check never looks for a careers page. Its
+    # ATS's API, or its page showing the role, settles it; anything else writes nothing, and says why. The worker is
+    # given the role's own page in place of its company's, so a page that doesn't settle it is never read as a list.
+    def own_page_only(posting, worker, issued_by:)
+      target = Targets.check(posting).merge(url: posting.job_url, board: nil, previous: [])
+      start = -> { worker.run([ target ], command: "check") }
+      record(start, purpose: "check now: #{posting.role_title} at #{posting.company.name} (free, its own page)", issued_by:) do |result, verdicts|
+        verdict = verdicts.first
+        next [ verdict["verdict"], verdict["reasoning"] ] if verdict
+
+        own = Array(result["checks"]).find { |check| check["notes"].to_s.start_with?("The role's own page") }
+        [ nil, "#{own&.dig('notes') || "Its own page didn't settle it (#{result['reason']})."} #{posting.company.name} has no " \
+               "careers page on record to look for it on, and a free check doesn't look for one: nothing was written." ]
+      end
     end
 
     # What a result left unread for a reader (4f), said as a sentence; nil when it left nothing.

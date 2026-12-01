@@ -36,9 +36,32 @@ module Authority
   SUGGESTED = ->(posting) { posting.tracking == "suggested" && (posting.new_record? || posting.tracking_in_database == "suggested") }
   # A role the operator's own client adds on their word (4a step 4): tracked, its title given, at a company they
   # track, and never checked.
+  # Since 4g a role added by its link on its ATS board may wait for its title: its first check reads it from the
+  # board's API, free.
   ADDED = lambda do |posting|
-    posting.tracking == "tracked" && posting.company&.tracking == "tracked" && !posting.title_pending? &&
+    posting.tracking == "tracked" && posting.company&.tracking == "tracked" &&
+      (!posting.title_pending? || Verifier::Capture.board(posting.job_url.to_s).present?) &&
       posting.verification_state == "pending" && posting.last_checked_at.nil?
+  end
+  # A company the operator's own client adds by its link on their word (4g): tracked, never a proposal, never watched
+  # by it at once (its page is the one to try first, or one they give, below).
+  ADDED_COMPANY = ->(company) { company.tracked? && company.proposal.nil? && company.resolution_status.nil? }
+  # A company with no page watched, nor one found waiting for the operator: where a page to try first may be set.
+  UNWATCHED = ->(company) { company.resolution_status_in_database.in?([ nil, "failed" ]) }
+  # A careers page the operator gives the client for a company (4g, decision 2), watched as given, on their word: set as
+  # by hand (confirmed), and never in place of one watched.
+  GIVEN_PAGE = %w[careers_page_url ats_type resolution_status resolution_method resolution_confidence resolution_candidate_url
+                  resolution_failure resolved_at].freeze
+  GIVEN = lambda do |company|
+    company.tracked? && company.resolution_status_in_database != "resolved" && company.resolution_status == "resolved" &&
+      company.resolution_method == "manual" && company.resolution_confidence == "confirmed"
+  end
+  # The free check after the client adds a role or a company by its link (4g, decision 4): no AI anywhere, no ceiling,
+  # asked for by it, of a role or company the operator tracks.
+  CHECK_AFTER_ADDING = lambda do |run|
+    run.kind.in?(%w[role company]) && run.request == { "mode" => "free", "after" => "adding" } && run.ceiling_usd.to_d.zero? &&
+      run.requested_by == "agent:assistant" && run.status == "queued" && run.company&.tracked? &&
+      (run.kind == "company" || run.posting&.tracking == "tracked")
   end
   # A company the operator's own client proposes (4b): suggested, with why, and still a proposal when its why is
   # refreshed.
@@ -211,16 +234,26 @@ module Authority
     "watchlist:curate" => {
       about: "On the operator's word, with their reason: track or archive a role or a company, add a role to a company " \
              "they track (tracked, its title given, never checked), or change a role's own page at the employer; and, on " \
-             "tracking a company proposed to them, start the free read of the board it was proposed with. Never a " \
-             "verdict, a company's name, careers page or kind, nor anything of an application.",
+             "tracking a company proposed to them, start the free read of the board it was proposed with. Since 4g, add " \
+             "a company or a role by its link: the company tracked, named as the link names it, with a page to try " \
+             "first or a careers page the operator gives (watched as given, never in place of one watched), its " \
+             "website as its domain where it has none, a role waiting for its title on its ATS board, the free read of " \
+             "the board the link is on, and the free check after adding. Never a verdict, a company's name or kind, a " \
+             "careers page the operator didn't give, nor anything of an application.",
       rules: [
         Rule.new(model: "Company", actions: %i[update], attributes: %w[tracking]),
+        # 4g: a company added by its link, its page to try first, its website, a careers page the operator gives.
+        Rule.new(model: "Company", actions: %i[create], attributes: %w[name domain careers_page_url], only_if: ADDED_COMPANY),
+        Rule.new(model: "Company", actions: %i[update], attributes: %w[careers_page_url], only_if: UNWATCHED),
+        Rule.new(model: "Company", actions: %i[update], attributes: %w[domain], only_if: ->(company) { company.domain_in_database.blank? }),
+        Rule.new(model: "Company", actions: %i[update], attributes: GIVEN_PAGE, only_if: GIVEN),
         # Where a role was found is only ever filled in, never changed.
         Rule.new(model: "Posting", actions: %i[update], attributes: %w[tracking job_url posting_url],
                  only_if: ->(posting) { !posting.posting_url_changed? || posting.posting_url_in_database.nil? }),
         Rule.new(model: "Posting", actions: %i[create], attributes: %w[company_id role_title location job_url posting_url tracking],
                  only_if: ADDED),
-        Rule.new(model: "CheckRun", actions: %i[create], only_if: BOARD_READ)
+        Rule.new(model: "CheckRun", actions: %i[create], only_if: BOARD_READ),
+        Rule.new(model: "CheckRun", actions: %i[create], only_if: CHECK_AFTER_ADDING)
       ]
     },
     "review:recommend" => {
