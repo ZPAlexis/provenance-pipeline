@@ -431,7 +431,8 @@ module Verifier
       ApplicationRecord.transaction do
         posting.save!
         AuditEvent.record_write!(posting, actor: actor,
-                                          reasoning: [ "Added by URL: #{own.url}#{" (found at #{source})" if source}.", note ].compact.join(" "))
+                                          reasoning: [ "Added by URL#{" #{Tracking.by(actor)}" unless actor == ACTOR}: #{own.url}" \
+                                                       "#{" (found at #{source})" if source}.", note ].compact.join(" "))
       end
       Placed.new(posting: posting, created: true, note: title ? "#{title} tracked." : "Role tracked: its title is read from its own page.")
     end

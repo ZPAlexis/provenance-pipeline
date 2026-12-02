@@ -119,7 +119,7 @@ RSpec.describe "The watch list through MCP" do
       expect(said(response)).to include("Partner Manager tracked.", "Role id #{added.id}, at Contoso: tracked, its answer no answer yet, never checked here")
       expect(added).to have_attributes(tracking: "tracked", verification_state: "pending", posting_url: "https://www.linkedin.com/jobs/view/4099887766")
       expect(CheckRun.count).to eq(0)
-      expect(assistant_events(added).sole.reasoning).to eq("Added by URL: https://contoso.example/careers/jobs/7 " \
+      expect(assistant_events(added).sole.reasoning).to eq("Added by URL on the operator's word: https://contoso.example/careers/jobs/7 " \
                                                            "(found at https://www.linkedin.com/jobs/view/4099887766). Saw it on LinkedIn.")
     end
 

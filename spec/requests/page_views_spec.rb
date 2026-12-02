@@ -77,7 +77,7 @@ RSpec.describe "Page views", type: :request do
 
     expect(response.body).to include("Proposed by your AI assistant: not watched or checked until you track it.",
                                      "Track it", "Why track it?", "Declined for good: it is never proposed again.",
-                                     "Reading the board it was proposed with, free")
+                                     "Reading its board, free")
     get companies_path(tab: "all")
     expect(response.body).to include("Contoso", ">suggested<")
   end

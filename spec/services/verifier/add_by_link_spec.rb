@@ -84,7 +84,7 @@ RSpec.describe Verifier::AddByLink do
                                                posting_url: "https://www.linkedin.com/jobs/view/4100123456")
       expect(runs(added)).to eq([ [ "company", { "read" => "board" }, "agent:assistant", 0.0 ],
                                   [ "role", { "mode" => "free", "after" => "adding" }, "agent:assistant", 0.0 ] ])
-      expect(AuditEvent.find_by!(target: added.posting).reasoning).to include("Added by URL: https://job-boards.greenhouse.io/litware/jobs/4012", "Strong fit.")
+      expect(AuditEvent.find_by!(target: added.posting).reasoning).to include("Added by URL on the operator's word: https://job-boards.greenhouse.io/litware/jobs/4012", "Strong fit.")
     end
 
     it "needs a role's title off an ATS board, and adds one on the company's own site with its check alone" do

@@ -18,7 +18,7 @@ AI agents do the legwork: they check at each employer's own careers page whether
 
 **Why "provenance":** every change on record says where it came from: who made it, under which permission, and why.
 
-> **Status:** in use for my own job search, running locally. Just finished: checks that can run through my own AI assistant instead of paid API calls, and it adds to an application's notes when I say. Next: a demo on made-up data, with a version of the app that's easy to run locally. [Build history](docs/build-stages.md).
+> **Status:** in use for my own job search, running locally. Just finished: checks that can run through my own AI assistant instead of paid API calls, and adding a role or a company from chat by its link, checked free and weighed. Next: a demo on made-up data, with a version of the app that's easy to run locally. [Build history](docs/build-stages.md).
 
 **Contents:** [Why I built it](#why-i-built-it) · [How it was built](#how-it-was-built) · [At a glance](#at-a-glance) · [GTM mapping](#how-this-maps-to-gtm-work) · [The permission model](#the-permission-model) · [Measured results](#measured-results) · [How it works](#how-it-works) · [The first agent](#the-first-agent-verifying-roles-at-the-source) · [Design principles](#design-principles) · [Build stages](#build-stages) · [Stack](#stack) · [Quickstart](#quickstart) · [Tests](#tests) · [Documentation](#documentation) · [Note on data](#note-on-data)
 
@@ -38,11 +38,11 @@ So I built one, and I use it for my own job search.
 |---|---|
 | **Agents** | 6 agents, plus the review queue's system grant: 19 permission types in all, and 8 decisions only the operator can make |
 | **AI** | Claude through the Anthropic API: Haiku 4.5 reads pages, settles near-miss matches and weighs fit; Opus 5.5 writes drafts and resume reviews; or, in a free check, the operator's own AI assistant reads the pages through MCP, on their subscription. Structured outputs, each prompt versioned, each call's cost on the record |
-| **MCP** | A server of 35 tools and 10 prompts, through which the operator's AI assistant reads the record and saves its work, under a credential for each call. Any MCP client should work; only Claude Desktop has been tested so far |
+| **MCP** | A server of 35 tools and 11 prompts, through which the operator's AI assistant reads the record and saves its work, under a credential for each call. Any MCP client should work; only Claude Desktop has been tested so far |
 | **Governance** | Permission sets and field-level security for AI agents: a credential per run, checked at every write down to the fields it sets; refused writes on the record; an append-only audit log, enforced by the database |
 | **Data** | Careers pages read in a real browser, robots.txt honored; five job boards read through their own feeds (Greenhouse, Lever, Ashby, Workday, Oracle Cloud) |
 | **Measured** | 58 of 59 verdicts right on fresh reads, and every role reported closed was closed (12 of 12); 87% of hidden careers pages found again ([AI evaluation](#measured-results)) |
-| **Quality** | 1,021 RSpec examples and 360 worker tests; RuboCop, Brakeman, bundler-audit and ruff; CI on every push |
+| **Quality** | 1,022 RSpec examples and 360 worker tests; RuboCop, Brakeman, bundler-audit and ruff; CI on every push |
 | **Stack** | Ruby on Rails 8.1, PostgreSQL 16, Python 3.13, the Claude API, MCP ([in full](#stack)) |
 
 ## How this maps to GTM work
@@ -127,7 +127,7 @@ Measured on the operator's real target list, which stays out of the repo; the te
 flowchart TB
     op(["Operator"]) --> pages["Rails pages (Hotwire)"]
     op --> desk["Claude Desktop<br/>the operator's own client"]
-    desk -- "stdio" --> mcp["MCP server<br/>35 tools · 10 prompts"]
+    desk -- "stdio" --> mcp["MCP server<br/>35 tools · 11 prompts"]
     pages --> services["Rails services"]
     mcp --> services
     services --> authority["Authority<br/>checks every agent write"]
@@ -197,7 +197,7 @@ Built in stages, each decided, built step by step, and recorded as built. [Every
 | 4d — Screen risk, and your links | Each role's must-haves read one by one, one the resume doesn't show capping the fit; the operator's own website and GitHub read free, and the lines that apply to each role read as extended background | 2026-11-18 |
 | 4e — The first major review of the pages | From the operator's own use: tabs inside the detail pages, a role's fit first, the AI assistant's work in every record's history, a check of every tracked company, a role added by its link alone, the dashboard and analytics in one page, check results in the audit log, and a top bar of tabs | 2026-11-26 |
 | 4f — Checks through the AI assistant | A free check of every tracked company, the pages that need reading read by the operator's own AI assistant on their subscription and the verdicts recorded by the app's own matching; and the assistant adding to an application's notes on their word | 2026-11-30 |
-| 4g — Add by link, through the AI assistant | A company, or a role and its company, added by a link from chat on the operator's word, checked free, its fits weighed by the assistant | under way |
+| 4g — Add by link, through the AI assistant | A company, or a role and its company, added by a link from chat on the operator's word, checked free, its fits weighed by the assistant | 2026-12-02 |
 | Next | Stage 5, a demo on made-up data and a version of the app that's easy to run locally | |
 
 ## Stack

@@ -59,8 +59,8 @@ module ProvenanceMcp
     word, with their reason: tracked; a careers page they give watched as given; a company they archived only when they
     say so (ask first). The app then checks what was added, free, and reads a role's description: weigh the role
     (get_roles_to_weigh, save_fit_score) and review the company (get_company_preferences, save_company_review) when they
-    ask, and say what can't be weighed (no resume saved, no company preferences). add_role adds a role to a company
-    on record by name.
+    ask, and say what can't be weighed (no resume saved, no company preferences). The add_by_link prompt runs it all,
+    the fits included. add_role adds a role to a company on record by name.
     No tool starts a check of the companies on record (add_by_link and save_page_listings check only what they just
     added or saved). Asked to check all their companies, or one, say a check is started in the app: Check free on the
     Roles page (no AI), Check all tracked companies (which spends API credit), or Check now on a company's page; then

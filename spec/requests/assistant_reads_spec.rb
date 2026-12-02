@@ -49,6 +49,13 @@ RSpec.describe "A check through the AI assistant, on the pages", type: :request 
 
     get root_path(tab: "agents")
     expect(response.body).to include("(its careers page, free, after your AI assistant read it)")
+
+    # 4g: a check after the assistant added a role by its link.
+    role_run = create(:check_run, :role, company: company, requested_by: "agent:assistant", status: "done", ceiling_usd: 0, cost_usd: 0,
+                                         request: { "mode" => "free", "after" => "adding" }, finished_at: opened + 100)
+    get root_path(tab: "agents")
+    expect(response.body).to include("at Acme (free, after your AI assistant added it)")
+    expect(role_run.reload.free?).to be(true)
   end
 
   it "points from the pages left unread to the prompt that reads them" do

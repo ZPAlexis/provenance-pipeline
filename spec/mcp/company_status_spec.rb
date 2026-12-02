@@ -183,7 +183,7 @@ RSpec.describe ProvenanceMcp do
       expect(response.dig("result", "content", 0, "text")).to eq('No company matches "no-such-company.example".')
 
       # The prompts a client offers to pick, and the completion of their application as it is typed (none on record here).
-      expect(client.prompts.map { |prompt| prompt["name"] }).to eq(%w[cover_letter find_companies find_roles outreach_note review_queue read_careers_pages
+      expect(client.prompts.map { |prompt| prompt["name"] }).to eq(%w[add_by_link cover_letter find_companies find_roles outreach_note review_queue read_careers_pages
                                                                        resume_review review_companies tailored_resume weigh_roles])
       expect(client.complete(ref: { type: "ref/prompt", name: "cover_letter" }, argument: { name: "application", value: "acme" }))
         .to include("values" => [])

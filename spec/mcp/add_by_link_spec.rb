@@ -1,6 +1,7 @@
 require "rails_helper"
 require Rails.root.join("mcp/provenance_mcp")
 ProvenanceMcp.tools
+ProvenanceMcp.prompts
 
 # Adding by link through MCP (4g step 2): the company, or the role and its company, added as the assistant on the
 # operator's word; then, outside its credential, the free runs it asked for, in turn, and a role's description read at
@@ -93,6 +94,26 @@ RSpec.describe "Adding by link, through MCP" do
     text = said(call(:AddByLink, what: "role", link: "https://acme.example/careers/42", title: "Sales Engineer", reason: "Fits."))
 
     expect(text).to include("Its fit can't be weighed: no resume is saved")
+  end
+
+  # 4g step 3: the prompt runs the whole flow, a role's or a company's, and asks for the reason when none is given.
+  describe "the add_by_link prompt" do
+    def prompt(**arguments) = ProvenanceMcp::Prompts::AddByLink.template(arguments).messages.sole.to_h.dig(:content, :text)
+
+    it "adds a role and weighs it in full, or a company and reviews it, never a job board's page opened" do
+      role = prompt(link: "https://job-boards.greenhouse.io/litware/jobs/4012", reason: "Strong fit.")
+      company = prompt(link: "contoso.example", what: "company")
+
+      expect(role).to start_with("Add this role, and its company with it, by its link, on my word: https://job-boards.greenhouse.io/litware/jobs/4012\nMy reason: Strong fit.")
+      expect(role).to include("Call add_by_link (what: role)", "never open it: ask me for the employer's own page", "with track_again",
+                              "get_roles_to_weigh (its id)", "the Background fit when my background is saved", "save_fit_score",
+                              "save_company_review", "Separate\n   scores, never merged", "Nothing here spends API credit")
+      expect(company).to include("Add this company by its link, on my word: contoso.example", "Ask me for my reason first",
+                                 "Call add_by_link (what: company)", "save_company_review")
+      expect(company).not_to include("get_roles_to_weigh")
+      expect(prompt).to eq("Give the link: the role's own page or ATS posting, or the company's domain, careers page or ATS board.")
+      expect(ProvenanceMcp::INSTRUCTIONS).to include("The add_by_link prompt runs it all")
+    end
   end
 
   it "is a save tool, named in the server's instructions with what to say when asked to check all" do
