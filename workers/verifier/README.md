@@ -75,7 +75,7 @@ Verification never guesses: it reads the watched page resolution decided, or the
 `check` answers one question for one tracked role: is it still listed? It matches as above, the role's own link first.
 
 1. **The role's own page**, when it is known. On a known ATS, the board's API lists every role, free, so it settles the answer either way. On the company's own site, the page is loaded but never read by the LLM: when it loads, shows the role, and doesn't say it is closed ("no longer accepting applications", in English, Portuguese, or Spanish), the role is still listed. A redirect to an address that still carries the role's own id (Greenhouse's `gh_jid`, a requisition number, a UUID) is the same page.
-2. **The company's careers page** otherwise: when the role's page is gone, leads elsewhere, says the role is closed, doesn't show it, or isn't known. The role or a close one is looked for there, and "no longer listed" needs the whole list, as for any verdict. A role found again under a new link is still listed, and the verdict carries the new link.
+2. **The company's careers page** otherwise: when the role's page is gone, leads elsewhere, says the role is closed, doesn't show it, or isn't known. The role or a close one is looked for there, and "no longer listed" needs the whole list, as for any verdict. A role found again under a new link is still listed, and the verdict carries the new link. (Since 4g, a free check of a role whose company has no careers page on record is given the role's own page in place of its company's: its own page settles it, or nothing is written.)
 
 The answer is *still listed*, *no longer listed*, or *couldn't confirm*, with why. Whether a role was filled is never claimed: a page rarely says.
 
