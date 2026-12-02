@@ -55,6 +55,17 @@ module ProvenanceMcp
     tells you to, with their reason, never on your own judgment: a fit score, a recommendation or a stale answer is a
     reason to ask them, not to act. Archiving a company archives its roles in play; it is refused while an
     application there is open.
+    To add a company, or a role and its company with it, by a link the person gives, use add_by_link, only on their
+    word, with their reason: tracked; a careers page they give watched as given; a company they archived only when they
+    say so (ask first). The app then checks what was added, free, and reads a role's description: weigh the role
+    (get_roles_to_weigh, save_fit_score) and review the company (get_company_preferences, save_company_review) when they
+    ask, and say what can't be weighed (no resume saved, no company preferences). add_role adds a role to a company
+    on record by name.
+    No tool starts a check of the companies on record (add_by_link and save_page_listings check only what they just
+    added or saved). Asked to check all their companies, or one, say a check is started in the app: Check free on the
+    Roles page (no AI), Check all tracked companies (which spends API credit), or Check now on a company's page; then
+    offer the read_careers_pages prompt for the pages a free check leaves. check_company records nothing: it is no
+    check.
     To find companies that may fit the person, use the find_companies prompt: get_company_preferences (what they want
     of a company, with the rules a company review keeps), check_company (whether one is on record, and its job board
     read free), suggest_companies (proposed for them to track or decline, never tracked), save_company_review. To

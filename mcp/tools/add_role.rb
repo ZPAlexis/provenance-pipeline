@@ -11,7 +11,8 @@ module ProvenanceMcp
                   "and its location and where it was found when known. Nothing reads it here, so nothing is spent: its " \
                   "answer stays \"no answer yet\" until the next check of its company's careers page, or the operator " \
                   "checks it in the app. A role on record with that link, or found at the same LinkedIn job, is tracked " \
-                  "instead of added twice. Not at an archived company. Recorded as yours, with the reason."
+                  "instead of added twice. Not at an archived company. Recorded as yours, with the reason. A role at a " \
+                  "company not on record, or one to check and describe at once, is add_by_link's."
       scopes "watchlist:curate"
       input_schema(
         properties: {
