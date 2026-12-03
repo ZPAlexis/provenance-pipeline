@@ -44,7 +44,7 @@ Rails.application.configure do
   config.active_job.verbose_enqueue_logs = true
 
   # "Check now" runs in the server's own process, one check at a time, so the
-  # verifier's politeness per site holds across checks. solid_queue comes with a host.
+  # verifier's politeness per site holds across checks. Production runs solid_queue inside Puma, one at a time too (5a).
   config.active_job.queue_adapter = ActiveJob::QueueAdapters::AsyncAdapter.new(min_threads: 1, max_threads: 1)
 
   # Highlight code that triggered redirect in logs.

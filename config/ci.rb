@@ -21,6 +21,9 @@ CI.run do
   # none: it passes against nothing and reports green.
   step "Tests: RSpec", "bundle exec rspec"
 
+  # Production as the release runs it (5a), as the `boot` CI job runs it: against a database of its own, dropped after.
+  step "Production: boots and answers", "RAILS_ENV=production bin/rails release:boot_check"
+
   # The Python verification worker, as the `verifier` CI job runs it.
   step "Verifier: Lint", "cd workers/verifier && uv run ruff check . && uv run ruff format --check ."
   step "Verifier: Tests", "cd workers/verifier && uv run pytest -q"

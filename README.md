@@ -203,7 +203,7 @@ Built in stages, each decided, built step by step, and recorded as built. [Every
 ## Stack
 
 - **Rails 8.1 / Ruby 3.4.13 / PostgreSQL 16** — core application and system of record
-- **solid_queue** — for a schedule, once there is a host; until then the verifier runs on demand
+- **solid_queue** — production's background checks, run inside Puma one at a time, in the record's own database (Stage 5); development runs them in its own process. There is no schedule: a check runs when asked
 - **Hotwire (Turbo, Stimulus) and importmap** — the operator's pages, plain Rails views with no build step
 - **Python + Playwright** — agent workers (managed with uv). Required rather than preferred: the verification step needs headless rendering plus LLM tooling, and both are strongest there.
 - **Claude, through the Anthropic API** — Haiku 4.5 reads pages, decides near-miss matches, and weighs fit; Opus 5.5 writes drafts and resume reviews. Through MCP, the operator's own AI assistant can do the reading and the writing instead, on their subscription. The key stays outside the repo and reaches the worker process alone.
@@ -228,7 +228,7 @@ There is no demo data yet: the record is built from the operator's own target li
 
 ## Tests
 
-`bin/ci` runs everything the project is held to, locally: RuboCop, the gem and importmap audits, Brakeman, the privacy check, RSpec (`bundle exec rspec`), and the worker's lint and tests (`uv run ruff check .`, `uv run pytest`). GitHub's workflow runs the same on every push, the privacy check aside, which needs the record. No test calls the AI.
+`bin/ci` runs everything the project is held to, locally: RuboCop, the gem and importmap audits, Brakeman, the privacy check, RSpec (`bundle exec rspec`), production booted as the release runs it (`bin/rails release:boot_check`: against an empty database of its own, every page, a background job and the MCP server), and the worker's lint and tests (`uv run ruff check .`, `uv run pytest`). GitHub's workflow runs the same on every push, the privacy check aside, which needs the record; it boots production with the production gems alone. No test calls the AI.
 
 The accuracy tests behind the measured figures (1.2b, 1.2c) run locally against the private target list, so they aren't part of CI: `verifier:test_resolution` (hide each labelled company's known careers page and find it again), `verifier:test_a` (can the renderer extract listings at all: every careers page with a recorded roles count read, its count within 25% or 3 of the recorded one), and `verifier:test_b` (verify the labelled roles end to end: `REPLAY=1` replays each company's latest verification run, whole, with the worker's own answer to whether it read the whole list, at no API cost (runs from 1.4 on); `FRESH=1` reads the pages now). Since 4f, `verifier:compare_reads` sets each page the operator's AI assistant read beside the app's AI's latest read of it (roles both found, found by one alone, the list's flags), split by whether the page's text was the same at both: free, counts only.
 

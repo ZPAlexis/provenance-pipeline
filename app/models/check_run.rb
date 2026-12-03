@@ -46,6 +46,14 @@ class CheckRun < ApplicationRecord
     cut_off(booted_at:).update_all(status: "failed", error: CUT_OFF, finished_at: Time.current, updated_at: Time.current)
   end
 
+  # As the release starts (5a), before its server: nothing of the app runs yet, so every check left running stopped with
+  # it (the server's, and the MCP server's own). Otherwise solid_queue, which outlives a stop, would leave its role or
+  # company blocked for an hour. A queued one is still in solid_queue's table, and runs once the server starts. Run
+  # once, by `bin/rails release:start`, never at a process's boot: the MCP server boots the app while the server runs.
+  def self.cut_off_running!
+    where(status: "running").update_all(status: "failed", error: CUT_OFF, finished_at: Time.current, updated_at: Time.current)
+  end
+
   # The time before which an active run will never finish: an hour ago, or a batch's time for the long kinds; on an
   # in-process queue, no earlier than this server process's start.
   def self.cutoff(long:, booted_at: Rails.configuration.x.booted_at)

@@ -103,6 +103,44 @@ jobs:
           bin/rails db:test:prepare
           bundle exec rspec
 
+  # Production as the release runs it (5a): an empty database of its own, the assets precompiled, Puma with
+  # solid_queue inside, every page, a job, and the MCP server. With the production gems alone, as the release's image
+  # installs them, so a boot or a page that needs a development gem fails here first.
+  boot:
+    runs-on: ubuntu-24.04
+    env:
+      BUNDLE_WITHOUT: development:test
+      RAILS_ENV: production
+      PROVENANCE_PIPELINE_DATABASE_HOST: localhost
+      PROVENANCE_PIPELINE_DATABASE_USERNAME: postgres
+      PROVENANCE_PIPELINE_DATABASE_PASSWORD: password
+
+    services:
+      postgres:
+        image: postgres:16 # as the release runs it
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          bundler-cache: true
+
+      - name: Boot production and check that it answers
+        run: bin/rails release:boot_check
+
   # The Python verification worker. Tests run against a local synthetic site
   # with a fake LLM: no network, no API key, no spend. Test A runs locally only.
   verifier:

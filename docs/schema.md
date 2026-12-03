@@ -177,7 +177,7 @@ Notes on a few choices:
 - **JSONB `enrichment`** on both core tables. Upstream sources vary in shape — one export carries 7 columns, another 28. Structured core plus JSONB avoids a migration every time a source adds a field. Promote a key to a real column once it's filtered or sorted on regularly.
 - **A draft keeps what it was written from.** The resume and description versions it read are linked and hashed (a hash outlives a deleted resume), its LLM call names the model, settings, prompt version and cost, and the text as the drafter wrote it stays beside the operator's edits. Its audit events name its size and hash, never its text: a draft is the resume paraphrased.
 - **Whether a list was read whole is the worker's own answer,** kept on each verification run's first check (`complete`): a role missing from part of a list has not closed, so what changed and the accuracy test's replays (`verifier:test_b`, see [Tests](../README.md#tests)) read it rather than guess.
-- **UUID primary keys** throughout (via `pgcrypto`).
+- **UUID primary keys** throughout (via `pgcrypto`), but for the tables solid_queue and solid_cache keep beside the record (Stage 5: production's background jobs and cache, in the same database), which use the bigint keys those gems expect. They are not the record: nothing in them is audited, and development and the tests leave them empty.
 - **`source_slice` lives on postings, not companies**, because one company can surface in several geographic pulls — the slice describes where the posting was found.
 - **`changes_made`, not `changes`** — the latter collides with `ActiveModel::Dirty#changes`.
 

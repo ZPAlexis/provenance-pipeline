@@ -11,6 +11,6 @@ development:
 test:
   <<: *default
 
+# In the primary database, as every environment (5a). Only production uses it: development keeps a memory store.
 production:
-  database: cache
   <<: *default

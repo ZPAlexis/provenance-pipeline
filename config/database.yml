@@ -12,8 +12,12 @@ test:
   database: provenance_pipeline_test
   url: <%= ENV['DATABASE_URL'] %>
 
+# Each part settable (5a): the release names its database's host, user and password, and the demo a database of its
+# own (5b). Unset, a part takes PostgreSQL's default: the local socket, as this machine's user.
 production:
   <<: *default
-  database: provenance_pipeline_production
-  username: <%= ENV.fetch("PROVENANCE_PIPELINE_DATABASE_USERNAME", "provenance_pipeline") %>
+  host: <%= ENV["PROVENANCE_PIPELINE_DATABASE_HOST"] %>
+  port: <%= ENV["PROVENANCE_PIPELINE_DATABASE_PORT"] %>
+  database: <%= ENV.fetch("PROVENANCE_PIPELINE_DATABASE_NAME", "provenance_pipeline_production") %>
+  username: <%= ENV["PROVENANCE_PIPELINE_DATABASE_USERNAME"] %>
   password: <%= ENV["PROVENANCE_PIPELINE_DATABASE_PASSWORD"] %>
