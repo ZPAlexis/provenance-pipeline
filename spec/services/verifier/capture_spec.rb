@@ -211,6 +211,19 @@ RSpec.describe Verifier::Capture do
       expect(Posting.count).to eq(0)
     end
 
+    # Found on GitHub's runners (2026-12-02): finding the website's company gave it the board as its page to try first,
+    # and the board's owner, read after that, was whichever of the two the database returned first. The website's
+    # company added first, a read after the write would find it first; the owner is read before anything is written.
+    it "refuses it as well when the website's company was added before the board's" do
+      acme = create(:company, name: "Acme", domain: "acme.com", created_at: 1.day.ago)
+      create(:company, :resolved, name: "Contoso", domain: "contoso.com", careers_page_url: "https://job-boards.greenhouse.io/acmeinc")
+
+      expect { add(website: "acme.com") }
+        .to raise_error(ArgumentError, "that link is on Contoso's board, on record; the website given is Acme's")
+      expect(acme.reload.careers_page_url).to be_nil
+      expect(Posting.count).to eq(0)
+    end
+
     it "watches the board only of a company not watched yet, never one waiting for the operator, and never as the assistant" do
       waiting = create(:company, :resolution_candidate, name: "Litware", domain: "litware.com")
       expect(add(link: "https://jobs.lever.co/litware/0f1e", company: waiting).note).not_to include("is watched")

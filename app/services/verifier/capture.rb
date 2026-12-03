@@ -90,11 +90,14 @@ module Verifier
       ApplicationRecord.transaction do
         known = by_source(source)
         elsewhere!(known, company) if known && company
+        # Whose board the link is on, as the record stands before anything here is written: finding the website's
+        # company may give it that board as its page to try first, and read after, the board would look like its own.
+        owner = board_owner(own)
         added = company_from(own, company_name, actor, note:, track_again:) unless known || company
         company ||= known&.company || added.company
-        board_elsewhere!(company, own) if domain && added
+        board_elsewhere!(company, owner) if domain && added
         notes = [ (gave_website!(company, domain, actor) if domain && added) ]
-        notes << watch_board!(company, own, actor) if actor == ACTOR
+        notes << watch_board!(company, own, owner, actor) if actor == ACTOR
         if embed
           posting = embedded_posting(company, embed)
           notes << embedded_note(embed, posting)
@@ -176,9 +179,9 @@ module Verifier
       link.with(domain: domain, name: guessed_name(link.url, nil, domain))
     end
 
-    # A link on a board on record as another company's, given with a website: the role isn't at the website's company.
-    def board_elsewhere!(company, own)
-      other = board_owner(own)
+    # A link on a board on record as another company's (`other`, read before anything was written), given with a
+    # website: the role isn't at the website's company.
+    def board_elsewhere!(company, other)
       return if other.nil? || other == company
 
       raise ArgumentError, "that link is on #{other.name}'s board, on record; the website given is #{company.name}'s"
@@ -188,8 +191,12 @@ module Verifier
     def board_owner(link)
       return unless link.board
 
-      Company.find_by(board_vendor: link.board[0], board_token: link.board[1]) || (Company.find_by(careers_page_url: link.page) if link.page)
+      first_at(board_vendor: link.board[0], board_token: link.board[1]) || (first_at(careers_page_url: link.page) if link.page)
     end
+
+    # The company on record at a board or a page: the first added, should two be (nothing in the database keeps a board
+    # or a page to one company), never whichever row the database happens to return first.
+    def first_at(**where) = Company.where(**where).order(:created_at, :id).first
 
     # The website kept as the company's domain when it has none (a company on record by its board alone); one with
     # another domain keeps it, and says so. Nil when there is nothing to say.
@@ -203,11 +210,11 @@ module Verifier
     end
 
     # A role's link on its company's ATS board, added by the operator (4e): the board is the company's careers page,
-    # watched at once (the ATS confirms whose board it is), unless the company is watched already or a page found for
-    # it waits for the operator. Read through the board's API, free. Says so; nil when nothing was set.
-    def watch_board!(company, own, actor)
+    # watched at once (the ATS confirms whose board it is), unless the company is watched already, a page found for
+    # it waits for the operator, or the board is another company's on record (`owner`, read before anything was
+    # written). Read through the board's API, free. Says so; nil when nothing was set.
+    def watch_board!(company, own, owner, actor)
       return unless own.board && own.page && company.resolution_status.in?([ nil, "failed" ])
-      owner = board_owner(own)
       return if company.kind == "aggregator" || (owner && owner != company)
 
       Candidates.set_page!(company, own.page, reasoning: "Its ATS board, from a role's link (#{own.url}): watched at once.", actor: actor)
@@ -324,8 +331,8 @@ module Verifier
       by_domain = Company.find_by(domain: link.domain) if link.domain
       return by_domain if by_domain || (link.domain && !host(link.url).match?(HOSTED))
 
-      by_board = link.board && Company.find_by(board_vendor: link.board[0], board_token: link.board[1])
-      by_page = link.page && (Company.find_by(careers_page_url: link.page) || Company.find_by(resolution_candidate_url: link.page))
+      by_board = link.board && first_at(board_vendor: link.board[0], board_token: link.board[1])
+      by_page = link.page && (first_at(careers_page_url: link.page) || first_at(resolution_candidate_url: link.page))
       named = Company.where("lower(name) = ?", (name.presence || link.name).downcase)
       by_board || by_page || (link.domain ? named.where(domain: [ nil, link.domain ]) : named).first
     end
@@ -365,7 +372,7 @@ module Verifier
     def owner(link)
       return Company.find_by(domain: link.domain) if link.domain
 
-      Company.find_by(board_vendor: link.board[0], board_token: link.board[1]) if link.board
+      first_at(board_vendor: link.board[0], board_token: link.board[1]) if link.board
     end
 
     # A role added or changed at a company the operator chose: tracked (unless `archived:` is fine, as for a role's
