@@ -120,6 +120,17 @@ RSpec.describe Verifier::Worker do
       credential_file.write("ANTHROPIC_API_KEY=sk-test-123\n")
       expect(described_class.credential_set?(credential_file:)).to be(true)
     end
+
+    # 5a: the release's api-key.txt holds the key alone, under a comment saying what goes there; left as given, none.
+    it "reads the key alone on a line, as the release's file holds it, and nothing from its comments" do
+      process = fake_process
+      credential_file.write("# Your Anthropic API key, optional, on the next line.\n")
+      expect(worker(process).credential?).to be(false)
+
+      credential_file.write("# Your Anthropic API key, optional, on the next line.\n  sk-ant-test-123  \n")
+      worker(process).run(targets)
+      expect(process.spawned[:env]).to eq("ANTHROPIC_API_KEY" => "sk-ant-test-123")
+    end
   end
 
   # 4f: a free worker runs a check as a free check, leaving what needs reading; any other command it runs as before.

@@ -87,4 +87,9 @@ __pycache__/
 /.claude/settings.local.json
 # The desktop app's dev-server launcher, with this machine's drive path
 /.claude/launch.json
+
+# The release's own files where it runs from release/ (5a): the API key, and the backups when no folder is given.
+# The release's zip carries an empty api-key.txt of its own.
+/release/api-key.txt
+/release/backups/
 .mcp.json

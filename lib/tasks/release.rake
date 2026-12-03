@@ -1,7 +1,19 @@
 # The release (Stage 5a): what its start script runs, and the check that production boots.
 namespace :release do
-  desc "As the release starts, before its server (5a): the checks the last stop cut off are said so"
+  # The image's entrypoint runs it before the server, once per start (bin/docker-entrypoint).
+  desc "As the release starts, before its server (5a): the record backed up and prepared, the checks the last stop cut off said so"
   task start: :environment do
+    # A backup of the record as it was, before anything changes it: once a day, and always before an update's
+    # migrations. A first start has no record yet.
+    if DatabaseBackup.record_exists?
+      updating = ActiveRecord::Base.connection_pool.migration_context.needs_migration?
+      newest = updating ? DatabaseBackup.call : DatabaseBackup.daily
+      puts "#{updating ? 'Before the update, backed up to' : 'The newest backup:'} #{newest}"
+    end
+
+    # Made on a first start, migrated after an update, as it is otherwise.
+    Rake::Task["db:prepare"].invoke
+
     cut = CheckRun.cut_off_running!
     puts "Checks cut off by the last stop: #{cut}." if cut.positive?
   end
@@ -54,9 +66,11 @@ class ReleaseBootCheck
     @port = env.fetch("BOOT_CHECK_PORT", "3999")
     @dir = Pathname.new(Dir.mktmpdir("boot_check"))
     @secret = @dir.join("storage/secret_key_base")
+    # Its backups (release:start backs up) in its own folder, never beside a record's or in their mirror.
     @env = env.to_h.select { |name, _| name.match?(PASSED) }.merge(
       "RAILS_ENV" => "production", "PROVENANCE_PIPELINE_DATABASE_NAME" => @name, "SECRET_KEY_BASE" => nil,
-      "SECRET_KEY_BASE_FILE" => @secret.to_s, "SOLID_QUEUE_IN_PUMA" => "1", "RAILS_LOG_LEVEL" => "warn"
+      "SECRET_KEY_BASE_FILE" => @secret.to_s, "SOLID_QUEUE_IN_PUMA" => "1", "RAILS_LOG_LEVEL" => "warn",
+      "PROVENANCE_PIPELINE_BACKUPS_DIR" => @dir.join("backups").to_s
     )
   end
 
@@ -70,7 +84,12 @@ class ReleaseBootCheck
     # Never printed: what it is, only that it is right.
     step("its secret, made on the first start, for its owner alone") { (secret = made_secret) && "128 hex digits, mode 600" }
     step("its assets, precompiled") { rails("assets:precompile", "SECRET_KEY_BASE_DUMMY" => "1") && nil }
-    step("the start, before the server") { rails("release:start") && nil }
+    step("the start, before the server") do
+      rails("release:start")
+      raise Failed, "release:start kept no backup" if @dir.glob("backups/*.dump").empty?
+
+      "the record backed up first"
+    end
     @server = start_server
     step("the health check") { wait_for_up }
     step("each page, on an empty record") { PAGES.each { |path| page(path) } && "#{PAGES.size} pages" }

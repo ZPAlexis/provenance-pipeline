@@ -43,6 +43,21 @@ RSpec.describe DatabaseBackup do
     expect(File.stat(dir).mode & 0o777).to eq(0o700)
   end
 
+  # 5a: a Windows folder mapped into the release's container refuses a mode; its owner's home folder keeps it theirs.
+  it "still backs up into a folder that refuses a mode" do
+    allow(File).to receive(:chmod).and_raise(Errno::EPERM)
+
+    expect(described_class.call(dir: dir, mirror: nil, runner: runner, report: report)).to exist
+  end
+
+  # 5a: the release's first start has no record to back up yet.
+  it "says whether the database holds a record yet" do
+    expect(described_class.record_exists?).to be(true)
+
+    allow(ActiveRecord::Base.connection_pool).to receive(:with_connection).and_raise(ActiveRecord::NoDatabaseError)
+    expect(described_class.record_exists?).to be(false)
+  end
+
   it "raises when pg_dump fails, so no write proceeds without a backup, and prunes nothing" do
     old = (1..12).map { |n| dump_at(n.days.ago) }
 

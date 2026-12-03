@@ -15,3 +15,9 @@ updates:
   schedule:
     interval: weekly
   open-pull-requests-limit: 10
+# The release's image (5a): its Ruby base and the uv it copies in.
+- package-ecosystem: docker
+  directory: "/"
+  schedule:
+    interval: weekly
+  open-pull-requests-limit: 10
