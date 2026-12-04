@@ -56,6 +56,10 @@ jobs:
       - name: Start it as a user's machine does, and check that it answers
         run: IMAGE=provenance-pipeline:check bash release/check-image.sh
 
+      # Last: its Uninstall removes the image (the push below builds it again from the cache).
+      - name: Run the Mac launchers from the release's zip, Uninstall included
+        run: IMAGE=provenance-pipeline:check bash release/check-launchers.sh
+
       - name: Log in to GitHub's container registry
         if: startsWith(github.ref, 'refs/tags/v')
         uses: docker/login-action@v4
@@ -94,6 +98,38 @@ jobs:
           path: ${{ runner.temp }}/digests/*
           if-no-files-found: error
           retention-days: 1
+
+  # The release's files (release/package.py): the zip for Windows, the zip for Mac, and the Claude Desktop extension,
+  # kept with the run to download and try. A version tag's run the image it publishes: a release its major version, a
+  # pre-release rc; any other run, rc.
+  package:
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: The version, and the image it runs
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            version="${GITHUB_REF_NAME#v}"
+            if [[ "$version" == *-* ]]; then tag=rc; else tag="${version%%.*}"; fi
+          else
+            version="0.0.0-dev.${GITHUB_RUN_NUMBER}"
+            tag=rc
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          echo "RELEASE_IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}:$tag" >> "$GITHUB_ENV"
+
+      - name: Package the release
+        run: python3 release/package.py --version "$VERSION" --image "$RELEASE_IMAGE" --out dist
+
+      - name: Keep it with the run
+        uses: actions/upload-artifact@v7
+        with:
+          name: provenance-pipeline-${{ env.VERSION }}
+          path: dist/
+          if-no-files-found: error
 
   # One image for both, under the version's tags.
   publish:

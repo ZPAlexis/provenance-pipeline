@@ -65,15 +65,30 @@ with sync_playwright() as playwright:
 [ "$rendered" = Rendered ] || fail "the worker's Chromium rendered: $rendered"
 echo "the worker's Chromium renders a page"
 
-answers=$(printf '%s\n' \
-  '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"check-image","version":"1"}}}' \
-  '{"jsonrpc":"2.0","method":"notifications/initialized"}' \
-  '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' \
-  '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"get_company_status","arguments":{"company":"no-such-company.example"}}}' |
-  docker exec -i "$container" bundle exec ruby mcp/server.rb 2>/dev/null) || fail "the MCP server didn't run"
-grep -q '"add_by_link"' <<<"$answers" || fail "the MCP server lists no add_by_link"
-grep -q 'No company matches' <<<"$answers" || fail "the MCP server didn't read the record"
+# An MCP session, as a client holds one: started, its tools listed, the record read.
+session() {
+  printf '%s\n' \
+    '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"check-image","version":"1"}}}' \
+    '{"jsonrpc":"2.0","method":"notifications/initialized"}' \
+    '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' \
+    '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"get_company_status","arguments":{"company":"no-such-company.example"}}}'
+}
+answered() {
+  grep -q '"add_by_link"' <<<"$1" || fail "$2 lists no add_by_link"
+  grep -q 'No company matches' <<<"$1" || fail "$2 didn't read the record"
+}
+
+answers=$(session | docker exec -i "$container" bin/mcp-server 2>/dev/null) || fail "the MCP server didn't run"
+answered "$answers" "the MCP server"
 echo "the MCP server answers through docker exec, and reads the record"
+
+# Claude Desktop's extension, as Claude Desktop runs it (with Node), where Node is here: CI's runners have it.
+if command -v node >/dev/null 2>&1; then
+  answers=$(session | PROVENANCE_PIPELINE_CONTAINER="$container" node "$here/extension/server/index.js" 2>/dev/null) ||
+    fail "the extension didn't reach the MCP server"
+  answered "$answers" "the extension"
+  echo "the Claude Desktop extension reaches it too"
+fi
 
 started=$SECONDS
 "${compose[@]}" restart app >/dev/null 2>&1

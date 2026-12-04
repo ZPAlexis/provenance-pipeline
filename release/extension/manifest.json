@@ -1,0 +1,41 @@
+{
+  "manifest_version": "0.3",
+  "name": "provenance-pipeline",
+  "display_name": "Provenance Pipeline",
+  "version": "0.0.0",
+  "description": "Your job search on the record, from Provenance Pipeline running on this computer: the companies you watch, their roles and whether they are still listed, your applications and what was written for each.",
+  "long_description": "Connects Claude Desktop to Provenance Pipeline running on this computer through Docker Desktop. Start Provenance Pipeline first (its Start launcher); this extension then reaches it with docker exec. Nothing leaves your computer but what Claude itself reads from the tools' answers.",
+  "author": {
+    "name": "Provenance Pipeline",
+    "url": "https://github.com/ZPAlexis/provenance-pipeline"
+  },
+  "homepage": "https://github.com/ZPAlexis/provenance-pipeline",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ZPAlexis/provenance-pipeline"
+  },
+  "license": "MIT",
+  "icon": "icon.png",
+  "server": {
+    "type": "node",
+    "entry_point": "server/index.js",
+    "mcp_config": {
+      "command": "node",
+      "args": [
+        "${__dirname}/server/index.js"
+      ],
+      "env": {}
+    }
+  },
+  "tools_generated": true,
+  "prompts_generated": true,
+  "compatibility": {
+    "platforms": [
+      "darwin",
+      "win32"
+    ],
+    "runtimes": {
+      "node": ">=18.0.0"
+    }
+  }
+}

@@ -1,0 +1,6 @@
+#!/bin/bash
+# The MCP server inside the release's container (Stage 5a), as Claude Desktop's extension starts it:
+#   docker exec -i provenance-pipeline bin/mcp-server
+# stdin and stdout carry the protocol, nothing else. Outside a container, mcp/run.sh starts it through WSL.
+cd "$(dirname "$0")/.." || exit 1
+exec bundle exec ruby mcp/server.rb

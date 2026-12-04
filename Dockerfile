@@ -62,6 +62,9 @@ RUN (cd workers/verifier && UV_COMPILE_BYTECODE=1 uv sync --locked --no-dev) && 
 # The image itself.
 FROM base
 
+# Whose it is: Start prunes, and Uninstall removes, the images that carry it, never another app's.
+LABEL org.opencontainers.image.source="https://github.com/ZPAlexis/provenance-pipeline"
+
 RUN groupadd --system --gid 1000 rails && \
     useradd rails --uid 1000 --gid 1000 --create-home --shell /bin/bash
 

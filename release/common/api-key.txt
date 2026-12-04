@@ -1,0 +1,5 @@
+# Your Anthropic API key: optional. Without one, Provenance Pipeline works through Claude Desktop, and every check
+# runs free. With one, the app's own AI agents can run too, and they spend your API credit.
+# To add one: paste the key (it starts with sk-ant-) on the line below, save this file, then Stop and Start
+# Provenance Pipeline. Only its worker reads it.
+

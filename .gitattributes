@@ -12,6 +12,10 @@
 *.jpg binary
 *.ico binary
 
+# The release's Windows launchers (5a) open in cmd and Notepad as Windows writes them. release/package.py sets
+# every file's line endings and mode in the zips itself, whatever a checkout holds.
+release/windows/** text eol=crlf
+
 # Importer fixtures mirror real Clay exports byte for byte, CRLF included.
 # Normalizing them to LF would test a format the importer never receives.
 spec/fixtures/**/*.csv -text
