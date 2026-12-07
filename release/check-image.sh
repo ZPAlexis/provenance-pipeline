@@ -101,12 +101,11 @@ answers=$(session | docker exec -i "$container" bin/mcp-server 2>/dev/null) || f
 answered "$answers" "the MCP server"
 echo "the MCP server answers through docker exec, and reads the record"
 
-# Claude Desktop's extension, as Claude Desktop runs it (with Node), where Node is here: CI's runners have it.
+# Claude Desktop's extension, as Claude Desktop's built-in Node runs it (its stdin and stdout streams, not file
+# handles), where Node is here: CI's runners have it.
 if command -v node >/dev/null 2>&1; then
-  answers=$(session | PROVENANCE_PIPELINE_CONTAINER="$container" node "$here/extension/server/index.js" 2>/dev/null) ||
+  PROVENANCE_PIPELINE_CONTAINER="$container" node "$here/check-extension.js" "$here/extension/server/index.js" 2>/dev/null ||
     fail "the extension didn't reach the MCP server"
-  answered "$answers" "the extension"
-  echo "the Claude Desktop extension reaches it too"
 fi
 
 started=$SECONDS
