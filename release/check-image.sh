@@ -15,6 +15,9 @@ export PROVENANCE_PIPELINE_IMAGE="${IMAGE:?name the image to check: IMAGE=... ba
 export PROVENANCE_PIPELINE_CONTAINER=provenance-pipeline-check
 export PROVENANCE_PIPELINE_PORT="${PORT:-3399}"
 backups="$(mktemp -d)"
+# On a Linux host a folder mapped in keeps its owner and mode (Docker Desktop maps them for Mac and Windows): the
+# container's user must be able to write to it.
+chmod 777 "$backups"
 export PROVENANCE_PIPELINE_BACKUPS="$backups"
 compose=(docker compose -p provenance-pipeline-check -f "$here/compose.yaml")
 container="$PROVENANCE_PIPELINE_CONTAINER"

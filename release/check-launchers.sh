@@ -26,6 +26,10 @@ mkdir -p "$work/stubs"
 printf '#!/bin/sh\nexit 0\n' >"$work/stubs/open"
 chmod +x "$work/stubs/open"
 backups="$work/backups"
+# On a Linux host a folder mapped in keeps its owner and mode (Docker Desktop maps them for Mac and Windows): made
+# here, writable by the container's user, before Start makes it as this user's alone.
+mkdir -p "$backups"
+chmod 777 "$backups"
 # Under Git Bash on Windows, a path Docker reads from a file too (the .env Start writes): C:/Users/...
 command -v cygpath >/dev/null 2>&1 && backups="$(cygpath -m "$backups")"
 export PATH="$work/stubs:$PATH" PROVENANCE_PIPELINE_BACKUPS="$backups" PROVENANCE_PIPELINE_NO_BROWSER=1
