@@ -11,7 +11,7 @@ dependencies = [
     "anthropic>=2.16.0,<3",
     "playwright>=1.65.2,<2",
     "pydantic>=2.14.4,<3",
-    "httpx2>=2.16.2,<3"
+    "httpx2>=2.18.0,<3"
 ]
 
 [project.scripts]
