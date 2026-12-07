@@ -1,7 +1,7 @@
 # Runs a check the operator asked for from the pages (a role, a company,
 # everything, a description read, a draft or a review written, roles' fit weighed), and keeps its outcome on
 # the CheckRun the page polls. One at a time: development runs jobs on a single
-# in-process thread, so politeness per site holds across checks.
+# in-process thread, and production's solid_queue on one too (5a), so politeness per site holds across checks.
 class CheckNowJob < ApplicationJob
   queue_as :default
 

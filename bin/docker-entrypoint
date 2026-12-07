@@ -1,0 +1,9 @@
+#!/bin/bash -e
+# The image's entrypoint (Stage 5a). Before the server, once per start: the record backed up (once a day, and before
+# an update's migrations), made or migrated, and the checks the last stop cut off said so. Anything else (a rake
+# task) runs as given; the MCP server, through docker exec, never comes here.
+if [ "${@: -2:1}" == "./bin/rails" ] && [ "${@: -1:1}" == "server" ]; then
+  ./bin/rails release:start
+fi
+
+exec "${@}"

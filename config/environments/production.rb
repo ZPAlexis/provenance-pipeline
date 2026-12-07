@@ -43,12 +43,21 @@ Rails.application.configure do
   # Don't log any deprecations.
   config.active_support.report_deprecations = false
 
-  # Replace the default in-process memory cache store with a durable alternative.
+  # The cache and the background jobs keep their tables in the primary database, beside the record (5a: one database,
+  # one layout for every environment). solid_queue runs inside Puma (SOLID_QUEUE_IN_PUMA, config/puma.rb), one check
+  # at a time (config/queue.yml), as development runs them.
   config.cache_store = :solid_cache_store
-
-  # Replace the default in-process and non-durable queuing backend for Active Job.
   config.active_job.queue_adapter = :solid_queue
-  config.solid_queue.connects_to = { database: { writing: :queue } }
+
+  # The secret that signs the session and its forms' tokens: SECRET_KEY_BASE when set; otherwise a file made on the
+  # first start and kept with the record (5a: in the data volume, so every process reads the same one, the MCP
+  # server's through docker exec included, and an update keeps it). An image's build precompiles its assets with
+  # SECRET_KEY_BASE_DUMMY set, and makes none.
+  unless ENV["SECRET_KEY_BASE"].present? || ENV["SECRET_KEY_BASE_DUMMY"].present?
+    config.secret_key_base = ProvenancePipeline::Application.secret_key_from(
+      ENV.fetch("SECRET_KEY_BASE_FILE") { Rails.root.join("storage/secret_key_base") }
+    )
+  end
 
   # Enable locale fallbacks for I18n (makes lookups for any locale fall back to
   # the I18n.default_locale when a translation cannot be found).
@@ -60,12 +69,10 @@ Rails.application.configure do
   # Only use :id for inspections in production.
   config.active_record.attributes_for_inspect = [ :id ]
 
-  # Enable DNS rebinding protection and other `Host` header attacks.
-  # config.hosts = [
-  #   "example.com",     # Allow requests from example.com
-  #   /.*\.example\.com/ # Allow requests from subdomains like `www.example.com`
-  # ]
-  #
-  # Skip DNS rebinding protection for the default health check endpoint.
-  # config.host_authorization = { exclude: ->(request) { request.path == "/up" } }
+  # Only the local address may reach the app (5a). It has no login, so a web page that points a name of its own at
+  # 127.0.0.1 (DNS rebinding) is refused. ALLOWED_HOSTS adds names, comma-separated: the demo's, on its own server
+  # (5b). The health check answers whatever the name.
+  config.hosts = [ "localhost", IPAddr.new("127.0.0.1"), IPAddr.new("::1"),
+                   *ENV.fetch("ALLOWED_HOSTS", "").split(",").map(&:strip).reject(&:empty?) ]
+  config.host_authorization = { exclude: ->(request) { request.path == "/up" } }
 end

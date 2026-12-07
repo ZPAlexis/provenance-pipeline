@@ -27,7 +27,9 @@
 
 Any MCP client should work; only Claude Desktop has been tested so far.
 
-**Registering it with Claude Desktop** (Settings → Developer → Edit Config), on the machine that holds the database, with the repo's path inside WSL:
+**In the release** ([Run it yourself](install.md), Stage 5a), Claude Desktop connects through an extension, `Provenance Pipeline.mcpb`, installed with a click: a small script on Claude Desktop's own Node that finds Docker and runs the server inside the app's container (`docker exec -i provenance-pipeline bin/mcp-server`), so the pages and Claude read the same record, with nothing to edit by hand.
+
+**Registering it with Claude Desktop from the code** (Settings → Developer → Edit Config), on the machine that holds the database, with the repo's path inside WSL:
 
 ```json
 {

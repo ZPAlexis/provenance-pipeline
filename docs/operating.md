@@ -113,6 +113,8 @@ psql -d provenance_pipeline_restore_check -c "select count(*) from postings"
 dropdb provenance_pipeline_restore_check
 ```
 
+The release ([Run it yourself](install.md), Stage 5a) names its own folder (`PROVENANCE_PIPELINE_BACKUPS_DIR`, mapped in from `Provenance Pipeline Backups` in the person's home folder), never mirrored, and backs up when it stops, once a day when it starts, and before an update's migrations. It restores in place with `bin/rails release:restore` (the newest dump, or `FILE=` its name), run with the app stopped: the record as it is backed up first, the database made again and the dump restored whole.
+
 ## The pages
 
 Boot the server:

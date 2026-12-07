@@ -1,0 +1,55 @@
+# Provenance Pipeline on your own machine (Stage 5a): the app and its database, run by Docker Desktop. The launchers
+# beside this file start, stop and remove it; nothing here needs editing. Your record lives in Docker's volumes (only
+# Uninstall removes them), its backups in a folder of yours, and the app answers on this machine alone.
+#
+# What a launcher may set: PROVENANCE_PIPELINE_IMAGE (the release's .env names it), PROVENANCE_PIPELINE_PORT (3300),
+# PROVENANCE_PIPELINE_BACKUPS (the backups folder on this machine). release/check-image.sh sets the rest, to run a
+# check beside an install without touching it.
+name: provenance-pipeline
+
+services:
+  app:
+    image: ${PROVENANCE_PIPELINE_IMAGE:-ghcr.io/zpalexis/provenance-pipeline:1}
+    container_name: ${PROVENANCE_PIPELINE_CONTAINER:-provenance-pipeline}
+    restart: unless-stopped
+    init: true # reaps what the worker's Chromium leaves behind
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${PROVENANCE_PIPELINE_PORT:-3300}:3000"
+    environment:
+      PROVENANCE_PIPELINE_DATABASE_HOST: db
+      PROVENANCE_PIPELINE_DATABASE_USERNAME: provenance_pipeline
+      PROVENANCE_PIPELINE_DATABASE_PASSWORD: ${PROVENANCE_PIPELINE_DATABASE_PASSWORD:-provenance_pipeline}
+      PROVENANCE_PIPELINE_DATABASE_NAME: ${PROVENANCE_PIPELINE_DATABASE_NAME:-provenance_pipeline}
+    volumes:
+      - storage:/rails/storage
+      - ${PROVENANCE_PIPELINE_BACKUPS:-./backups}:/backups
+    secrets:
+      - api_key
+
+  # PostgreSQL 16, reachable by the app alone: no port on this machine.
+  db:
+    image: postgres:16
+    container_name: ${PROVENANCE_PIPELINE_CONTAINER:-provenance-pipeline}-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: provenance_pipeline
+      POSTGRES_PASSWORD: ${PROVENANCE_PIPELINE_DATABASE_PASSWORD:-provenance_pipeline}
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U provenance_pipeline" ]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+volumes:
+  db: # the record
+  storage: # the app's secret, made on its first start
+
+# The API key, optional: api-key.txt beside this file, read by the worker alone. Empty, every check runs free.
+secrets:
+  api_key:
+    file: ./api-key.txt

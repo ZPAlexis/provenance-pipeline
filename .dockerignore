@@ -1,0 +1,28 @@
+# What the image leaves out (Stage 5a). Never anything of the private record: the run folders under tmp/ name real
+# companies, and the logs, the backups, a key or local settings stay on the machine they belong to. Nor what only
+# development and the tests use.
+
+/.git
+/.github
+/.claude
+/.bundle
+/.env*
+/log/*
+/tmp/*
+/storage/*
+/public/assets
+/coverage
+/node_modules
+
+/spec
+/docs
+/release
+/workers/verifier/.venv
+/workers/verifier/tests
+**/__pycache__
+**/.pytest_cache
+**/.ruff_cache
+*.dump
+
+/Dockerfile
+/.dockerignore

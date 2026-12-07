@@ -11,7 +11,9 @@
 class DatabaseBackup
   # The test environment never writes beside the real dumps, nor to their mirror: a page driven against the test
   # server (a browser probe) backs up into tmp/. On 2026-10-21 one such probe left a test dump among the real ones.
+  # The release (5a) names its own: a folder on the user's machine, mapped into the container.
   DIR = if Rails.env.test? then Rails.root.join("tmp/backups")
+  elsif ENV["PROVENANCE_PIPELINE_BACKUPS_DIR"].present? then Pathname.new(ENV["PROVENANCE_PIPELINE_BACKUPS_DIR"])
   else Pathname.new(Dir.home).join(".local/share/provenance-pipeline/backups")
   end
   # One line naming a folder for a copy of each new dump, on another disk. Kept
@@ -33,14 +35,26 @@ class DatabaseBackup
     call(dir: dir, **options)
   end
 
+  # Whether the database holds a record yet: the release's first start (5a) has none to back up.
+  def self.record_exists?
+    ActiveRecord::Base.connection_pool.with_connection { |connection| connection.table_exists?("schema_migrations") }
+  rescue ActiveRecord::NoDatabaseError
+    false
+  end
+
   def self.call(dir: DIR, mirror: mirror_dir, runner: ->(env, *command) { system(env, *command) },
                 report: ->(line) { puts line })
     config = ActiveRecord::Base.connection_db_config.configuration_hash
     database = config.fetch(:database)
 
-    # A dump is the whole private target list: owner-only.
+    # A dump is the whole private target list: owner-only, where the folder's system allows it. A Windows folder
+    # mapped into the release's container (5a) refuses a mode; its owner's home folder keeps it theirs.
     FileUtils.mkdir_p(dir, mode: 0o700)
-    File.chmod(0o700, dir)
+    begin
+      File.chmod(0o700, dir)
+    rescue Errno::EPERM, Errno::ENOTSUP
+      nil
+    end
     path = Pathname.new(dir).join("#{database}-#{Time.current.utc.strftime(STAMP)}.dump")
 
     env = config[:password] ? { "PGPASSWORD" => config[:password].to_s } : {}
@@ -95,7 +109,11 @@ class DatabaseBackup
     report.call("Could not copy the backup to #{to}: #{e.message}")
   end
 
+  # The mirror is this machine's own install's: a folder named by the environment (the release's, or a check's) is
+  # never copied there.
   def self.mirror_dir
-    MIRROR_FILE.read.strip.presence if MIRROR_FILE.exist? && !Rails.env.test?
+    return if Rails.env.test? || ENV["PROVENANCE_PIPELINE_BACKUPS_DIR"].present?
+
+    MIRROR_FILE.read.strip.presence if MIRROR_FILE.exist?
   end
 end

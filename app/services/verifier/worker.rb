@@ -10,8 +10,10 @@ module Verifier
 
     # Kept outside the repo and read only here, then handed to the worker
     # process alone. Never exported to the shell: a global ANTHROPIC_API_KEY
-    # would silently switch Claude Code from the subscription to API billing.
-    CREDENTIAL_FILE = Pathname.new(Dir.home).join(".config/provenance-pipeline/anthropic.env")
+    # would silently switch Claude Code from the subscription to API billing. The release (5a) names its own: the
+    # user's api-key.txt, mounted into the container as a file.
+    CREDENTIAL_FILE = Pathname.new(ENV["PROVENANCE_PIPELINE_API_KEY_FILE"].presence ||
+                                   File.join(Dir.home, ".config/provenance-pipeline/anthropic.env"))
 
     RESULT_SCHEMA_VERSION = 2
 
@@ -162,10 +164,16 @@ module Verifier
       @api_key = @credential_file.exist? ? parse_key(@credential_file.read) : nil
     end
 
+    # `ANTHROPIC_API_KEY=...` (an env file), or the key alone on a line (the release's api-key.txt, 5a); a line
+    # starting with # is a comment.
     def parse_key(contents)
       contents.each_line do |line|
-        name, value = line.strip.delete_prefix("export ").split("=", 2)
+        line = line.strip
+        next if line.start_with?("#")
+
+        name, value = line.delete_prefix("export ").split("=", 2)
         return value.strip.delete("\"'").presence if name == "ANTHROPIC_API_KEY" && value
+        return line if value.nil? && line.match?(/\Ask-ant-\S+\z/)
       end
       nil
     end
