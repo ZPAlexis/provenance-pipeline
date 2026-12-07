@@ -17,15 +17,24 @@ import zipfile
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent
+REPOSITORY = "https://github.com/ZPAlexis/provenance-pipeline"
 FOLDER = "Provenance Pipeline"
 EXTENSION = "Provenance Pipeline.mcpb"
 STAMP = (2026, 1, 1, 0, 0, 0)  # every entry's time, so the same files make the same zip
 SEMVER = re.compile(r"\A\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?\Z")
 
 
-def text(path, crlf=False):
+def text(path, crlf=False, guide=None):
     body = path.read_text(encoding="utf-8").replace("\r\n", "\n")
+    if guide:
+        body = body.replace("{guide}", guide)
     return (body.replace("\n", "\r\n") if crlf else body).encode("utf-8")
+
+
+def guide(version):
+    """The install guide as this version has it: at its tag, or on main for a build that has none."""
+    ref = "main" if re.search(r"-(dev|check)", version) else f"v{version}"
+    return f"{REPOSITORY}/blob/{ref}/docs/install.md"
 
 
 def add(archive, name, data, executable=False):
@@ -48,7 +57,7 @@ def extension(version):
     return out.getvalue()
 
 
-def release(path, windows, image, mcpb):
+def release(path, windows, version, image, mcpb):
     launchers = HERE / ("windows" if windows else "mac")
     support = "launcher.ps1" if windows else "launcher.sh"
     with zipfile.ZipFile(path, "w") as archive:
@@ -59,7 +68,7 @@ def release(path, windows, image, mcpb):
         add(archive, f"{FOLDER}/compose.yaml", text(HERE / "compose.yaml"))
         add(archive, f"{FOLDER}/.env", f"PROVENANCE_PIPELINE_IMAGE={image}\n".encode("utf-8"))
         add(archive, f"{FOLDER}/api-key.txt", text(HERE / "common/api-key.txt", crlf=windows))
-        add(archive, f"{FOLDER}/Read me.txt", text(HERE / "common/Read me.txt", crlf=windows))
+        add(archive, f"{FOLDER}/Read me.txt", text(HERE / "common/Read me.txt", crlf=windows, guide=guide(version)))
         add(archive, f"{FOLDER}/{EXTENSION}", mcpb)
 
 
@@ -75,12 +84,14 @@ def main():
     out = pathlib.Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     mcpb = extension(args.version)
-    (out / EXTENSION).write_bytes(mcpb)
     for system, windows in (("Windows", True), ("Mac", False)):
         path = out / f"Provenance-Pipeline-{args.version}-{system}.zip"
-        release(path, windows, args.image, mcpb)
+        release(path, windows, args.version, args.image, mcpb)
         print(path)
-    print(out / EXTENSION)
+    # On its own too, named without spaces: a release's download names turn them into dots.
+    standalone = out / f"Provenance-Pipeline-{args.version}.mcpb"
+    standalone.write_bytes(mcpb)
+    print(standalone)
 
 
 if __name__ == "__main__":

@@ -182,3 +182,46 @@ jobs:
 
       - name: Show what was published
         run: docker buildx imagetools inspect "$IMAGE:${{ steps.meta.outputs.version }}"
+
+  # The GitHub release a version tag makes, once its image is published: the two zips and the extension to download,
+  # and how to start. A pre-release (v1.2.3-rc.1) is marked so, and is never the latest.
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [ publish, package ]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+
+    steps:
+      - name: Its version
+        run: echo "VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+
+      - name: Gather the release's files
+        uses: actions/download-artifact@v8
+        with:
+          name: provenance-pipeline-${{ env.VERSION }}
+          path: dist
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          guide="https://github.com/${GITHUB_REPOSITORY}/blob/${GITHUB_REF_NAME}/docs/install.md"
+          if [[ "$VERSION" == *-* ]]; then
+            kind="--prerelease"
+            note="A test release: Start fetches the \`rc\` image, so it never reaches an install of a release."
+          else
+            kind="--latest"
+            note="Start fetches the newest ${VERSION%%.*}.x by itself: a new zip is needed only when a release says so."
+          fi
+          cat > notes.md <<EOF
+          Provenance Pipeline on your own computer, run by Docker Desktop: for Windows, and for a Mac with Apple Silicon or Intel.
+
+          **Download the zip for your computer** below (\`Provenance-Pipeline-${VERSION}-Windows.zip\` or \`-Mac.zip\`), unzip it, and double-click *Start Provenance Pipeline*. The [install guide](${guide}) has every step, from installing Docker Desktop to uninstalling.
+
+          \`Provenance-Pipeline-${VERSION}.mcpb\` is the Claude Desktop extension on its own; each zip carries it too.
+
+          ${note}
+          EOF
+          gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --verify-tag $kind \
+            --title "Provenance Pipeline ${VERSION}" --notes-file notes.md

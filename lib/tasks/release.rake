@@ -18,6 +18,15 @@ namespace :release do
     puts "Checks cut off by the last stop: #{cut}." if cut.positive?
   end
 
+  # docs/install.md's restore: from the release's folder, with the app stopped,
+  #   docker compose run --rm app bin/rails release:restore [FILE=<a backup's name>]
+  desc "Restore the record from a backup, the newest or FILE=its name, with the app stopped; the record as it was backed up first (5a)"
+  task restore: :environment do
+    DatabaseRestore.call(ENV["FILE"])
+  rescue DatabaseRestore::Error => e
+    abort e.message
+  end
+
   # Production as the release runs it: an empty database of its own, the assets precompiled, Puma with solid_queue
   # inside it, and the MCP server, each checked to answer. CI's boot job runs it on every push, with the production
   # gems alone, and bin/ci locally, so production can't break unseen again. It boots nothing itself: each part runs

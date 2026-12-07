@@ -25,7 +25,10 @@ release="$work/Provenance Pipeline"
 mkdir -p "$work/stubs"
 printf '#!/bin/sh\nexit 0\n' >"$work/stubs/open"
 chmod +x "$work/stubs/open"
-export PATH="$work/stubs:$PATH" PROVENANCE_PIPELINE_BACKUPS="$work/backups" PROVENANCE_PIPELINE_NO_BROWSER=1
+backups="$work/backups"
+# Under Git Bash on Windows, a path Docker reads from a file too (the .env Start writes): C:/Users/...
+command -v cygpath >/dev/null 2>&1 && backups="$(cygpath -m "$backups")"
+export PATH="$work/stubs:$PATH" PROVENANCE_PIPELINE_BACKUPS="$backups" PROVENANCE_PIPELINE_NO_BROWSER=1
 
 fail() {
   echo "Failed: $*"
@@ -44,6 +47,13 @@ running && fail "Stop left it running"
 ls "$work/backups"/*.dump >/dev/null 2>&1 || fail "Stop kept no backup"
 echo "Stop: stopped, the record backed up"
 
+# The guide's restore, typed in the release's folder: the backups folder known from the .env Start wrote alone.
+grep -q "^PROVENANCE_PIPELINE_BACKUPS=" "$release/.env" || fail "Start didn't keep the backups folder in .env"
+(cd "$release" && env -u PROVENANCE_PIPELINE_BACKUPS docker compose run --rm -T app bin/rails release:restore) \
+  >"$work/restore.log" 2>&1 || { cat "$work/restore.log"; fail "the guide's restore"; }
+grep -q "^Restored " "$work/restore.log" || fail "the guide's restore didn't say it restored"
+echo "Restore, as the guide has it: the newest backup restored"
+
 "$release/Start Provenance Pipeline.command" >/dev/null 2>&1 || fail "Start, again"
 running || fail "Start, again, left it stopped"
 echo "Start again: running on the same record"
@@ -58,5 +68,5 @@ printf 'remove\ndelete\n' | "$release/Uninstall Provenance Pipeline.command" >"$
 docker volume inspect provenance-pipeline_db >/dev/null 2>&1 && fail "Uninstall left the record"
 [ -z "$(docker image ls --quiet "$image")" ] || fail "Uninstall left the image"
 ls "$work/backups"/*.dump >/dev/null 2>&1 && fail "Uninstall kept the backups it was told to delete"
-grep -q "Settings > Extensions" "$work/uninstall.log" || fail "Uninstall didn't say how to remove the extension"
+grep -q "Extensions (under Desktop app)" "$work/uninstall.log" || fail "Uninstall didn't say how to remove the extension"
 echo "Uninstall: the app, the record, the image and the backups removed; what is left said"

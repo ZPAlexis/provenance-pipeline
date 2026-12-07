@@ -53,6 +53,22 @@ echo "another name refused"
 ls "$backups"/*.dump >/dev/null 2>&1 || fail "the backup isn't in the folder mapped in"
 echo "a backup, in the folder mapped in"
 
+# The guide's restore, as a user runs it: something added after that backup, the app stopped, the backup restored
+# (pg_restore 17, the image's, into PostgreSQL 16), and the something gone.
+companies() { docker exec "$container" bin/rails runner 'print Company.count' 2>/dev/null; }
+docker exec "$container" bin/rails runner 'Company.create!(name: "Acme", domain: "acme.example")' >/dev/null 2>&1 ||
+  fail "couldn't add a company to restore over"
+[ "$(companies)" = 1 ] || fail "the company added isn't there"
+"${compose[@]}" stop app >/dev/null 2>&1
+"${compose[@]}" run --rm -T app bin/rails release:restore >"$backups/restore.log" 2>&1 || {
+  cat "$backups/restore.log"
+  fail "the restore didn't run"
+}
+grep -q "^Restored " "$backups/restore.log" || fail "the restore didn't say it restored"
+"${compose[@]}" up -d --wait --wait-timeout 300 >/dev/null 2>&1 || fail "it didn't start again after the restore"
+[ "$(companies)" = 0 ] || fail "the restore left the record as it was"
+echo "a backup restored, the record as it was backed up first"
+
 rendered=$(docker exec "$container" bash -c 'cd workers/verifier && uv run --quiet python -c "
 from playwright.sync_api import sync_playwright
 with sync_playwright() as playwright:

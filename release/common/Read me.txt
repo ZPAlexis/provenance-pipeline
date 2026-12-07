@@ -3,12 +3,12 @@ Provenance Pipeline
 
 Your job search on the record, on your own computer: the companies you watch, their roles and whether they are
 still listed, your applications and what was written for each. Your record stays on this computer, in Docker; its
-backups go to the "Provenance Pipeline" folder in your home folder.
+backups go to the "Provenance Pipeline Backups" folder in your home folder.
 
 1. Install Docker Desktop, once: https://www.docker.com/products/docker-desktop/
    On Windows it asks for admin rights and a restart. Open it once, and accept its terms.
 
-2. Double-click "Start Provenance Pipeline". The first start downloads about 500 MB, then your browser opens at
+2. Double-click "Start Provenance Pipeline". The first start downloads about 650 MB, then your browser opens at
    http://localhost:3300.
    - Mac: the first time, macOS says it can't check the file. Open System Settings > Privacy & Security, click
      "Open Anyway" beside its name, and double-click it again. Once is enough.
@@ -21,5 +21,5 @@ backups go to the "Provenance Pipeline" folder in your home folder.
 
 Optional: an Anthropic API key in api-key.txt lets the app's own AI agents run too (they spend your API credit).
 
-The full guide, with updating, restoring a backup and what to do when something goes wrong:
-https://github.com/ZPAlexis/provenance-pipeline/blob/main/docs/install.md
+The full guide, with the first steps, updating, restoring a backup and what to do when something goes wrong:
+{guide}

@@ -16,8 +16,9 @@ param(
 $Release = Split-Path -Parent $PSScriptRoot
 $Port = if ($env:PROVENANCE_PIPELINE_PORT) { $env:PROVENANCE_PIPELINE_PORT } else { "3300" }
 $Url = "http://localhost:$Port"
+# Beside the release's folder, never inside it: deleting that folder keeps them.
 if (-not $env:PROVENANCE_PIPELINE_BACKUPS) {
-    $env:PROVENANCE_PIPELINE_BACKUPS = Join-Path $env:USERPROFILE "Provenance Pipeline\backups"
+    $env:PROVENANCE_PIPELINE_BACKUPS = Join-Path $env:USERPROFILE "Provenance Pipeline Backups"
 }
 $Backups = $env:PROVENANCE_PIPELINE_BACKUPS
 $Extension = Join-Path $Release "Provenance Pipeline.mcpb"
@@ -75,6 +76,11 @@ function Start-App {
     [System.IO.Directory]::CreateDirectory($Backups) | Out-Null
     $key = Join-Path $Release "api-key.txt"
     if (-not (Test-Path -LiteralPath $key)) { [System.IO.File]::WriteAllText($key, "") }
+    # The backups folder, kept in the release's .env too, so the guide's restore command finds it.
+    $settings = Join-Path $Release ".env"
+    if (-not (Select-String -LiteralPath $settings -Pattern "^PROVENANCE_PIPELINE_BACKUPS=" -Quiet -ErrorAction SilentlyContinue)) {
+        [System.IO.File]::AppendAllText($settings, "PROVENANCE_PIPELINE_BACKUPS='$Backups'`n")
+    }
     Say "Fetching the newest version (skipped when offline)..."
     & $Docker @Compose pull --ignore-pull-failures
     foreach ($image in @(& $Docker @Compose config --images 2> $null)) {
@@ -110,7 +116,7 @@ switch ($Action) {
         Say "Provenance Pipeline is running: $Url"
         if (-not $env:PROVENANCE_PIPELINE_NO_BROWSER) { Start-Process $Url } # a check sets it
         if (Get-Process -Name "claude" -ErrorAction SilentlyContinue) {
-            Say "Claude Desktop is open: quit it (from the tray too) and open it again, or turn the extension off and on in its Settings > Extensions, so its tools connect."
+            Say "Claude Desktop is open: quit it (from the tray too) and open it again, or turn the Provenance Pipeline extension off and on in its Extensions settings, so its tools connect."
         }
         Say "You can close this window. Stop Provenance Pipeline stops it."
     }
@@ -137,7 +143,7 @@ switch ($Action) {
             Start-Process -FilePath $Extension -ErrorAction Stop
         } catch {
             Start-Process explorer.exe -ArgumentList "/select,`"$Extension`""
-            Stop-Here "Claude Desktop couldn't open it by itself. In Claude Desktop, open Settings > Extensions, choose Install Extension, and pick ""Provenance Pipeline.mcpb"" in the folder just opened."
+            Stop-Here "Claude Desktop couldn't open it by itself. In Claude Desktop's Settings, open Extensions (under Desktop app), click Install Extension, and pick ""Provenance Pipeline.mcpb"" in the folder just opened."
         }
     }
 
@@ -169,10 +175,8 @@ switch ($Action) {
             Say "They are the only copy of your record now. The guide says how to restore one."
             if ((Ask "Type delete to delete them too, anything else to keep them") -eq "delete") {
                 $dumps | Remove-Item -Force
-                foreach ($folder in @($Backups, (Split-Path -Parent $Backups))) {
-                    if (-not (Get-ChildItem -LiteralPath $folder -Force -ErrorAction SilentlyContinue)) {
-                        Remove-Item -LiteralPath $folder -Force -ErrorAction SilentlyContinue
-                    }
+                if (-not (Get-ChildItem -LiteralPath $Backups -Force -ErrorAction SilentlyContinue)) {
+                    Remove-Item -LiteralPath $Backups -Force -ErrorAction SilentlyContinue
                 }
                 Say "Deleted."
             } else {
@@ -182,7 +186,7 @@ switch ($Action) {
         Say
         Say "Provenance Pipeline is removed. What is left:"
         Say "- this folder: delete it yourself"
-        Say "- the extension in Claude Desktop, if you installed it: Settings > Extensions > Provenance Pipeline > Uninstall"
+        Say "- the extension in Claude Desktop, if you installed it: in its Settings, Extensions (under Desktop app), Provenance Pipeline > Uninstall"
         Say "- Docker Desktop: uninstall it like any app if you no longer need it"
     }
 }

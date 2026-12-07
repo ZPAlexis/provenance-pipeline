@@ -14,11 +14,17 @@ FROM docker.io/library/ruby:${RUBY_VERSION}-slim-trixie AS base
 
 WORKDIR /rails
 
-# What runs at run time: PostgreSQL's client (backups run pg_dump, which refuses a server newer than itself; Debian
-# 13's is 17), Python 3.13 for the worker, libatomic for the Node driver Playwright runs, curl for the health check,
-# and jemalloc.
+# What runs at run time: Python 3.13 for the worker, libatomic for the Node driver Playwright runs, curl for the
+# health check, and jemalloc. And PostgreSQL's client at 16, the server's own version, from PostgreSQL's repository:
+# backups run pg_dump and restores pg_restore, and Debian 13's 17 restore sets a parameter 16 doesn't know.
 RUN apt-get update -qq && \
-    apt-get install --no-install-recommends -y curl libatomic1 libjemalloc2 postgresql-client python3 && \
+    apt-get install --no-install-recommends -y ca-certificates curl libatomic1 libjemalloc2 python3 && \
+    install -d /usr/share/postgresql-common/pgdg && \
+    curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc && \
+    echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt trixie-pgdg main" \
+      > /etc/apt/sources.list.d/pgdg.list && \
+    apt-get update -qq && \
+    apt-get install --no-install-recommends -y postgresql-client-16 && \
     ln -s /usr/lib/$(uname -m)-linux-gnu/libjemalloc.so.2 /usr/local/lib/libjemalloc.so && \
     rm -rf /var/lib/apt/lists /var/cache/apt/archives
 

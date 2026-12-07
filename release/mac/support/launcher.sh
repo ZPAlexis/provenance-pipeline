@@ -14,7 +14,8 @@ action="${1:-start}"
 release="$(cd "$(dirname "$0")/.." && pwd)"
 port="${PROVENANCE_PIPELINE_PORT:-3300}"
 url="http://localhost:$port"
-export PROVENANCE_PIPELINE_BACKUPS="${PROVENANCE_PIPELINE_BACKUPS:-$HOME/Provenance Pipeline/backups}"
+# Beside the release's folder, never inside it: deleting that folder keeps them.
+export PROVENANCE_PIPELINE_BACKUPS="${PROVENANCE_PIPELINE_BACKUPS:-$HOME/Provenance Pipeline Backups}"
 backups="$PROVENANCE_PIPELINE_BACKUPS"
 extension="$release/Provenance Pipeline.mcpb"
 container=provenance-pipeline
@@ -76,6 +77,9 @@ ensure_docker() {
 start_app() {
   mkdir -p "$backups"
   [ -f "$release/api-key.txt" ] || : >"$release/api-key.txt"
+  # The backups folder, kept in the release's .env too, so the guide's restore command finds it.
+  grep -q '^PROVENANCE_PIPELINE_BACKUPS=' "$release/.env" 2>/dev/null ||
+    printf "PROVENANCE_PIPELINE_BACKUPS='%s'\n" "$backups" >>"$release/.env"
   say "Fetching the newest version (skipped when offline)..."
   compose pull --ignore-pull-failures
   local image
@@ -112,7 +116,7 @@ start)
   say "Provenance Pipeline is running: $url"
   [ -n "${PROVENANCE_PIPELINE_NO_BROWSER:-}" ] || open "$url" 2>/dev/null || true # a check sets it
   if claude_open; then
-    say "Claude Desktop is open: quit it and open it again (or turn the extension off and on, in its Settings > Extensions) so its tools connect."
+    say "Claude Desktop is open: quit it and open it again, or turn the Provenance Pipeline extension off and on in its Extensions settings, so its tools connect."
   fi
   say "You can close this window. Stop Provenance Pipeline stops it."
   ;;
@@ -138,7 +142,7 @@ connect)
   say ""
   say "Claude Desktop opens the extension: click Install."
   open -a Claude "$extension" ||
-    stop_here "Claude Desktop couldn't open it. In Claude Desktop, open Settings > Extensions, choose Install Extension, and pick \"Provenance Pipeline.mcpb\" in this folder."
+    stop_here "Claude Desktop couldn't open it. In Claude Desktop's Settings, open Extensions (under Desktop app), click Install Extension, and pick \"Provenance Pipeline.mcpb\" in this folder."
   ;;
 
 uninstall)
@@ -170,7 +174,7 @@ uninstall)
     say "They are the only copy of your record now. The guide says how to restore one."
     if [ "$(ask "Type delete to delete them too, anything else to keep them:")" = delete ]; then
       rm -f "$backups"/*.dump
-      rmdir "$backups" "$(dirname "$backups")" 2>/dev/null || true
+      rmdir "$backups" 2>/dev/null || true
       say "Deleted."
     else
       say "Kept."
@@ -179,7 +183,7 @@ uninstall)
   say ""
   say "Provenance Pipeline is removed. What is left:"
   say "- this folder: delete it yourself"
-  say "- the extension in Claude Desktop, if you installed it: Settings > Extensions > Provenance Pipeline > Uninstall"
+  say "- the extension in Claude Desktop, if you installed it: in its Settings, Extensions (under Desktop app), Provenance Pipeline > Uninstall"
   say "- Docker Desktop: uninstall it like any app if you no longer need it"
   ;;
 

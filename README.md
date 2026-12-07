@@ -18,9 +18,9 @@ AI agents do the legwork: they check at each employer's own careers page whether
 
 **Why "provenance":** every change on record says where it came from: who made it, under which permission, and why.
 
-> **Status:** in use for my own job search, running locally. Just finished: checks that can run through my own AI assistant instead of paid API calls, and adding a role or a company from chat by its link, checked free and weighed. Next: a demo on made-up data, with a version of the app that's easy to run locally. [Build history](docs/build-stages.md).
+> **Status:** in use for my own job search, running locally. Just finished: a version anyone can [run on their own computer](#run-it-yourself), Windows or Mac, with Docker Desktop and launchers to double-click, connected to Claude Desktop by an extension. Next: a demo on made-up data, to look at. [Build history](docs/build-stages.md).
 
-**Contents:** [Why I built it](#why-i-built-it) · [How it was built](#how-it-was-built) · [At a glance](#at-a-glance) · [GTM mapping](#how-this-maps-to-gtm-work) · [The permission model](#the-permission-model) · [Measured results](#measured-results) · [How it works](#how-it-works) · [The first agent](#the-first-agent-verifying-roles-at-the-source) · [Design principles](#design-principles) · [Build stages](#build-stages) · [Stack](#stack) · [Quickstart](#quickstart) · [Tests](#tests) · [Documentation](#documentation) · [Note on data](#note-on-data)
+**Contents:** [Why I built it](#why-i-built-it) · [How it was built](#how-it-was-built) · [At a glance](#at-a-glance) · [GTM mapping](#how-this-maps-to-gtm-work) · [The permission model](#the-permission-model) · [Measured results](#measured-results) · [How it works](#how-it-works) · [The first agent](#the-first-agent-verifying-roles-at-the-source) · [Design principles](#design-principles) · [Build stages](#build-stages) · [Stack](#stack) · [Run it yourself](#run-it-yourself) · [Quickstart](#quickstart) · [Tests](#tests) · [Documentation](#documentation) · [Note on data](#note-on-data)
 
 ## Why I built it
 
@@ -198,7 +198,8 @@ Built in stages, each decided, built step by step, and recorded as built. [Every
 | 4e — The first major review of the pages | From the operator's own use: tabs inside the detail pages, a role's fit first, the AI assistant's work in every record's history, a check of every tracked company, a role added by its link alone, the dashboard and analytics in one page, check results in the audit log, and a top bar of tabs | 2026-11-26 |
 | 4f — Checks through the AI assistant | A free check of every tracked company, the pages that need reading read by the operator's own AI assistant on their subscription and the verdicts recorded by the app's own matching; and the assistant adding to an application's notes on their word | 2026-11-30 |
 | 4g — Add by link, through the AI assistant | A company, or a role and its company, added by a link from chat on the operator's word, checked free, its fits weighed by the assistant | 2026-12-02 |
-| Next | Stage 5, a demo on made-up data and a version of the app that's easy to run locally | |
+| 5a — Run it yourself | A release anyone can run on their own computer, Windows or Mac: Docker Desktop installed once, then launchers to double-click (start, stop, uninstall), Claude Desktop connected by an extension, backups and restore; production booted and the image checked on every push | 2026-12-04 |
+| Next | 5b, a demo on made-up data, to look at (its home a hosted demo, and the screenshots here); the hosted version for real use later, if it grows | |
 
 ## Stack
 
@@ -212,9 +213,20 @@ Built in stages, each decided, built step by step, and recorded as built. [Every
 - **Docker** — the release that runs on someone's own machine (Stage 5): one image, for Intel and AMD and for Apple Silicon, holding the app, the worker with its Chromium and the MCP server, beside PostgreSQL 16 (`Dockerfile`, `release/compose.yaml`), published to GitHub's container registry
 - **RSpec, RuboCop, Brakeman, bundler-audit**; ruff and pytest for the worker
 
+## Run it yourself
+
+Provenance Pipeline runs on your own computer, Windows or Mac, starting empty, for a job search of your own: your record stays on that computer, with no account and nothing sent anywhere. Use it in your browser and from Claude Desktop, which adds companies and roles by their links, reads careers pages, weighs how well roles fit you and writes for your applications, on your own Claude plan. An Anthropic API key is optional.
+
+1. Install [Docker Desktop](https://www.docker.com/products/docker-desktop/), once, and open it.
+2. Download the zip for your computer (Windows or Mac) from the newest of the [releases](https://github.com/ZPAlexis/provenance-pipeline/releases), and unzip it.
+3. Double-click **Start Provenance Pipeline**: it downloads the app the first time (about 650 MB) and opens it at http://localhost:3300.
+4. Double-click **Connect Claude Desktop**, and click Install in Claude.
+
+**[The install guide](docs/install.md)** has every step for Windows and for a Mac, the first steps in an empty record, backups, updating, restoring a backup, uninstalling, and what to do when something goes wrong.
+
 ## Quickstart
 
-It needs Ruby 3.4.13, PostgreSQL 16, and Python 3.13 with uv; it was built in WSL (Ubuntu), with the Ruby from mise.
+To work on the code rather than use the app ([Run it yourself](#run-it-yourself) is for using it). It needs Ruby 3.4.13, PostgreSQL 16, and Python 3.13 with uv; it was built in WSL (Ubuntu), with the Ruby from mise.
 
 ```bash
 bundle install
@@ -229,7 +241,7 @@ There is no demo data yet: the record is built from the operator's own target li
 
 ## Tests
 
-`bin/ci` runs everything the project is held to, locally: RuboCop, the gem and importmap audits, Brakeman, the privacy check, RSpec (`bundle exec rspec`), production booted as the release runs it (`bin/rails release:boot_check`: against an empty database of its own, every page, a background job and the MCP server), and the worker's lint and tests (`uv run ruff check .`, `uv run pytest`). GitHub's workflow runs the same on every push, the privacy check aside, which needs the record; it boots production with the production gems alone. A second workflow builds the release's image on each architecture's own runner, starts it as a user's machine does and checks it (`release/check-image.sh`: every page, a backup in the folder mapped in, the worker's Chromium, and the MCP server through `docker exec` and through the Claude Desktop extension's own script), runs the Mac launchers from the release's own zip (`release/check-launchers.sh`: Start, Stop, Start again, and Uninstall with its typed answers), packages the release (`release/package.py`: a zip for Windows, one for Mac, and the extension), and publishes the image on a version tag. No test calls the AI.
+`bin/ci` runs everything the project is held to, locally: RuboCop, the gem and importmap audits, Brakeman, the privacy check, RSpec (`bundle exec rspec`), production booted as the release runs it (`bin/rails release:boot_check`: against an empty database of its own, every page, a background job and the MCP server), and the worker's lint and tests (`uv run ruff check .`, `uv run pytest`). GitHub's workflow runs the same on every push, the privacy check aside, which needs the record; it boots production with the production gems alone. A second workflow builds the release's image on each architecture's own runner, starts it as a user's machine does and checks it (`release/check-image.sh`: every page, a backup in the folder mapped in and restored, the worker's Chromium, and the MCP server through `docker exec` and through the Claude Desktop extension's own script), runs the Mac launchers from the release's own zip (`release/check-launchers.sh`: Start, Stop, Start again, and Uninstall with its typed answers), packages the release (`release/package.py`: a zip for Windows, one for Mac, and the extension), and publishes the image on a version tag. No test calls the AI.
 
 The accuracy tests behind the measured figures (1.2b, 1.2c) run locally against the private target list, so they aren't part of CI: `verifier:test_resolution` (hide each labelled company's known careers page and find it again), `verifier:test_a` (can the renderer extract listings at all: every careers page with a recorded roles count read, its count within 25% or 3 of the recorded one), and `verifier:test_b` (verify the labelled roles end to end: `REPLAY=1` replays each company's latest verification run, whole, with the worker's own answer to whether it read the whole list, at no API cost (runs from 1.4 on); `FRESH=1` reads the pages now). Since 4f, `verifier:compare_reads` sets each page the operator's AI assistant read beside the app's AI's latest read of it (roles both found, found by one alone, the list's flags), split by whether the page's text was the same at both: free, counts only.
 
@@ -243,6 +255,7 @@ The accuracy tests behind the measured figures (1.2b, 1.2c) run locally against 
 | [Schema](docs/schema.md) | `docs/schema.md` | The tables, the choices behind them, and the verification fields |
 | [The agents' work](docs/agents.md) | `docs/agents.md` | Suggestions, drafts and resume reviews, fit scores, the review queue |
 | [The MCP server](docs/mcp.md) | `docs/mcp.md` | Its tools and prompts, and using it from Claude Desktop |
+| [Running it on your own computer](docs/install.md) | `docs/install.md` | The release, for Windows and Mac: installing, first steps, backups, updating, restoring, uninstalling |
 | [Running it](docs/operating.md) | `docs/operating.md` | Setup in full, every command, backups, the pages, and how private data is kept out |
 | [Build stages](docs/build-stages.md) | `docs/build-stages.md` | Every stage as built, and what comes next |
 | [The worker](workers/verifier/README.md) | `workers/verifier/README.md` | How a page is read, a careers page found, and a role verified |
