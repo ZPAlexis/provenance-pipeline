@@ -53,16 +53,7 @@ Claude Desktop reaches the app while it runs. If you start Provenance Pipeline a
 
 ## 5. First steps
 
-The record starts empty. In your browser, at http://localhost:3300:
-
-1. **Profile** (top right): what you are looking for (**Search profile**: titles, places, how you want to work), your **Resume** (pasted as text), and, if you like, your **Background** (what you bring beyond the resume), **Your links** (a website, GitHub) and **What you want of a company**. Fit is weighed against these: the more they say, the better it reads.
-2. **Add the companies and roles you are watching**, by their links:
-   - From Claude Desktop: pick **Add by link** (or say "add this role [link] and run its fits"). It adds the role and its company, checks it, reads its description, weighs how well it fits you and reviews the company.
-   - Or in the app: **Add by link** on the **Roles** page, for a role (its company comes with it).
-3. **Check** whether the roles you watch are still listed: **Check free** on the Roles page reads each company's careers page with no AI. A page only an AI could read is left for Claude: in Claude Desktop, pick **Read the pages a free check left**, and the app records what it finds.
-4. When you apply, start an application from the role's page, and move it along on the **Pipeline** page; Claude Desktop can write a cover letter, an outreach note or a tailored resume for it, and review your resume against it.
-
-The **About** page explains each part, and the pages' "How this works" notes say more.
+The record starts empty. In your browser, at http://localhost:3300: fill in **Profile** first (your search profile and your resume), then add the companies and roles you're watching, by their links, from the **Companies** and **Roles** pages or from Claude Desktop (**Add by link**). **[Using it](using.md)** takes you from there to a first application, with what to ask Claude and what lives on each page.
 
 ## Every day
 

@@ -2,7 +2,7 @@
 
 [← README](../README.md)
 
-Setup in full, every command, backups, and the pages. The README has the quickstart and the tests.
+Setup in full, every command, backups, and the pages. The README has the code's setup ([Working on the code](../README.md#working-on-the-code)) and the tests; using the app is [Using it](using.md).
 
 ## Setup
 

@@ -20,7 +20,7 @@ AI agents do the legwork: they check at each employer's own careers page whether
 
 > **Status:** in use for my own job search, running locally. Just finished: a version anyone can [run on their own computer](#run-it-yourself), Windows or Mac, with Docker Desktop and launchers to double-click, connected to Claude Desktop by an extension. Next: a demo on made-up data, to look at. [Build history](docs/build-stages.md).
 
-**Contents:** [Why I built it](#why-i-built-it) · [How it was built](#how-it-was-built) · [At a glance](#at-a-glance) · [GTM mapping](#how-this-maps-to-gtm-work) · [The permission model](#the-permission-model) · [Measured results](#measured-results) · [How it works](#how-it-works) · [The first agent](#the-first-agent-verifying-roles-at-the-source) · [Design principles](#design-principles) · [Build stages](#build-stages) · [Stack](#stack) · [Run it yourself](#run-it-yourself) · [Quickstart](#quickstart) · [Tests](#tests) · [Documentation](#documentation) · [Note on data](#note-on-data)
+**Contents:** [Why I built it](#why-i-built-it) · [How it was built](#how-it-was-built) · [At a glance](#at-a-glance) · [GTM mapping](#how-this-maps-to-gtm-work) · [The permission model](#the-permission-model) · [Measured results](#measured-results) · [How it works](#how-it-works) · [The first agent](#the-first-agent-verifying-roles-at-the-source) · [Design principles](#design-principles) · [Build stages](#build-stages) · [Stack](#stack) · [Run it yourself](#run-it-yourself) · [Using it](#using-it) · [Tests](#tests) · [Working on the code](#working-on-the-code) · [Documentation](#documentation) · [Note on data](#note-on-data)
 
 ## Why I built it
 
@@ -198,7 +198,7 @@ Built in stages, each decided, built step by step, and recorded as built. [Every
 | 4e — The first major review of the pages | From the operator's own use: tabs inside the detail pages, a role's fit first, the AI assistant's work in every record's history, a check of every tracked company, a role added by its link alone, the dashboard and analytics in one page, check results in the audit log, and a top bar of tabs | 2026-11-26 |
 | 4f — Checks through the AI assistant | A free check of every tracked company, the pages that need reading read by the operator's own AI assistant on their subscription and the verdicts recorded by the app's own matching; and the assistant adding to an application's notes on their word | 2026-11-30 |
 | 4g — Add by link, through the AI assistant | A company, or a role and its company, added by a link from chat on the operator's word, checked free, its fits weighed by the assistant | 2026-12-02 |
-| 5a — Run it yourself | A release anyone can run on their own computer, Windows or Mac: Docker Desktop installed once, then launchers to double-click (start, stop, uninstall), Claude Desktop connected by an extension, backups and restore; production booted and the image checked on every push | 2026-12-04 |
+| 5a — Run it yourself | A release anyone can run on their own computer, Windows or Mac: Docker Desktop installed once, then launchers to double-click (start, stop, uninstall), Claude Desktop connected by an extension, backups and restore; production booted and the image checked on every push | 2026-12-07 |
 | Next | 5b, a demo on made-up data, to look at (its home a hosted demo, and the screenshots here); the hosted version for real use later, if it grows | |
 
 ## Stack
@@ -222,11 +222,37 @@ Provenance Pipeline runs on your own computer, Windows or Mac, starting empty, f
 3. Double-click **Start Provenance Pipeline**: it downloads the app the first time (about 650 MB) and opens it at http://localhost:3300.
 4. Double-click **Connect Claude Desktop**, and click Install in Claude.
 
-**[The install guide](docs/install.md)** has every step for Windows and for a Mac, the first steps in an empty record, backups, updating, restoring a backup, uninstalling, and what to do when something goes wrong.
+**[The install guide](docs/install.md)** has every step for Windows and for a Mac, backups, updating, restoring a backup, uninstalling, and what to do when something goes wrong.
 
-## Quickstart
+## Using it
 
-To work on the code rather than use the app ([Run it yourself](#run-it-yourself) is for using it). It needs Ruby 3.4.13, PostgreSQL 16, and Python 3.13 with uv; it was built in WSL (Ubuntu), with the Ruby from mise.
+Once it's running, a few minutes take an empty record to a first application:
+
+1. **Profile** (top right): your search profile (the titles you're after, where you can work, how) and your resume, pasted. Everything is weighed against them; your background, your links and what you want of a company sharpen it.
+2. **Companies:** **Add a company** by its website or its job board, or ask Claude to find companies that fit you: they wait on the **Suggested** tab for you to track.
+3. **Roles:** paste a role's link in **Add by link**, or track the roles the app suggests from the companies you watch. **Check free** says whether each is still listed at its employer's own careers page.
+4. **Fit:** ask Claude to weigh your roles. Each gets an ATS fit (your resume as a recruiter's screening system reads it) and a Background fit, and names the must-haves you'd likely be screened out on.
+5. **Apply:** on a role's page, **Start an application**; move it along on the **Pipeline** page, and have Claude write for it.
+
+In Claude Desktop, ask in your own words, or pick one of its prompts from the **+** menu:
+
+- "Add this role [link] and run its full fits."
+- "Find five companies like Acme that may fit me."
+- "Review my resume against my Contoso application, and save it."
+- "Write a cover letter for the Acme application, and save it."
+- "I had a call with the recruiter at Acme today. Log it."
+
+Claude saves only when you ask, and never moves an application or sends anything. **[Using it](docs/using.md)** has each step in full, more to ask Claude, and what lives on each page and tab.
+
+## Tests
+
+`bin/ci` runs everything the project is held to, locally: RuboCop, the gem and importmap audits, Brakeman, the privacy check, RSpec (`bundle exec rspec`), production booted as the release runs it (`bin/rails release:boot_check`: against an empty database of its own, every page, a background job and the MCP server), and the worker's lint and tests (`uv run ruff check .`, `uv run pytest`). GitHub's workflow runs the same on every push, the privacy check aside, which needs the record; it boots production with the production gems alone. A second workflow builds the release's image on each architecture's own runner, starts it as a user's machine does and checks it (`release/check-image.sh`: every page, a backup in the folder mapped in and restored, the worker's Chromium, and the MCP server through `docker exec` and through the Claude Desktop extension's own script), runs the Mac launchers from the release's own zip (`release/check-launchers.sh`: Start, Stop, Start again, and Uninstall with its typed answers), packages the release (`release/package.py`: a zip for Windows, one for Mac, and the extension), and publishes the image on a version tag. No test calls the AI.
+
+The accuracy tests behind the measured figures (1.2b, 1.2c) run locally against the private target list, so they aren't part of CI: `verifier:test_resolution` (hide each labelled company's known careers page and find it again), `verifier:test_a` (can the renderer extract listings at all: every careers page with a recorded roles count read, its count within 25% or 3 of the recorded one), and `verifier:test_b` (verify the labelled roles end to end: `REPLAY=1` replays each company's latest verification run, whole, with the worker's own answer to whether it read the whole list, at no API cost (runs from 1.4 on); `FRESH=1` reads the pages now). Since 4f, `verifier:compare_reads` sets each page the operator's AI assistant read beside the app's AI's latest read of it (roles both found, found by one alone, the list's flags), split by whether the page's text was the same at both: free, counts only.
+
+## Working on the code
+
+For developers changing the code: not needed to use the app, which [Run it yourself](#run-it-yourself) covers whole. It needs Ruby 3.4.13, PostgreSQL 16, and Python 3.13 with uv; it was built in WSL (Ubuntu), with the Ruby from mise.
 
 ```bash
 bundle install
@@ -239,12 +265,6 @@ The AI steps read a key kept outside the repo, in `~/.config/provenance-pipeline
 
 There is no demo data yet: the record is built from the operator's own target list, imported or added by link, and kept out of the repo. A made-up dataset comes with the demo. Every command, the import, backups and the pages: [Running it](docs/operating.md). Connecting an AI assistant: [the MCP server](docs/mcp.md).
 
-## Tests
-
-`bin/ci` runs everything the project is held to, locally: RuboCop, the gem and importmap audits, Brakeman, the privacy check, RSpec (`bundle exec rspec`), production booted as the release runs it (`bin/rails release:boot_check`: against an empty database of its own, every page, a background job and the MCP server), and the worker's lint and tests (`uv run ruff check .`, `uv run pytest`). GitHub's workflow runs the same on every push, the privacy check aside, which needs the record; it boots production with the production gems alone. A second workflow builds the release's image on each architecture's own runner, starts it as a user's machine does and checks it (`release/check-image.sh`: every page, a backup in the folder mapped in and restored, the worker's Chromium, and the MCP server through `docker exec` and through the Claude Desktop extension's own script), runs the Mac launchers from the release's own zip (`release/check-launchers.sh`: Start, Stop, Start again, and Uninstall with its typed answers), packages the release (`release/package.py`: a zip for Windows, one for Mac, and the extension), and publishes the image on a version tag. No test calls the AI.
-
-The accuracy tests behind the measured figures (1.2b, 1.2c) run locally against the private target list, so they aren't part of CI: `verifier:test_resolution` (hide each labelled company's known careers page and find it again), `verifier:test_a` (can the renderer extract listings at all: every careers page with a recorded roles count read, its count within 25% or 3 of the recorded one), and `verifier:test_b` (verify the labelled roles end to end: `REPLAY=1` replays each company's latest verification run, whole, with the worker's own answer to whether it read the whole list, at no API cost (runs from 1.4 on); `FRESH=1` reads the pages now). Since 4f, `verifier:compare_reads` sets each page the operator's AI assistant read beside the app's AI's latest read of it (roles both found, found by one alone, the list's flags), split by whether the page's text was the same at both: free, counts only.
-
 ## Documentation
 
 | Document | File | What it covers |
@@ -255,7 +275,8 @@ The accuracy tests behind the measured figures (1.2b, 1.2c) run locally against 
 | [Schema](docs/schema.md) | `docs/schema.md` | The tables, the choices behind them, and the verification fields |
 | [The agents' work](docs/agents.md) | `docs/agents.md` | Suggestions, drafts and resume reviews, fit scores, the review queue |
 | [The MCP server](docs/mcp.md) | `docs/mcp.md` | Its tools and prompts, and using it from Claude Desktop |
-| [Running it on your own computer](docs/install.md) | `docs/install.md` | The release, for Windows and Mac: installing, first steps, backups, updating, restoring, uninstalling |
+| [Running it on your own computer](docs/install.md) | `docs/install.md` | The release, for Windows and Mac: installing, backups, updating, restoring, uninstalling |
+| [Using it](docs/using.md) | `docs/using.md` | From an empty record to an application: the profile, companies, roles, fit, applying, what to ask Claude, and what lives on each page |
 | [Running it](docs/operating.md) | `docs/operating.md` | Setup in full, every command, backups, the pages, and how private data is kept out |
 | [Build stages](docs/build-stages.md) | `docs/build-stages.md` | Every stage as built, and what comes next |
 | [The worker](workers/verifier/README.md) | `workers/verifier/README.md` | How a page is read, a careers page found, and a role verified |
