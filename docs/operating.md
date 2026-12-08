@@ -115,6 +115,17 @@ dropdb provenance_pipeline_restore_check
 
 The release ([Run it yourself](install.md), Stage 5a) names its own folder (`PROVENANCE_PIPELINE_BACKUPS_DIR`, mapped in from `Provenance Pipeline Backups` in the person's home folder), never mirrored, and backs up when it stops, once a day when it starts, and before an update's migrations. It restores in place with `bin/rails release:restore` (the newest dump, or `FILE=` its name), run with the app stopped: the record as it is backed up first, the database made again and the dump restored whole.
 
+## The demo
+
+`bin/rails demo:seed` (Stage 5b) makes the demo's record: a made-up job search, a Solutions Engineer in São Paulo watching a dozen made-up companies on `.example` addresses, which never resolve, written day by day over the two months before today through the app's own write paths. The verifier checks made-up pages through a stand-in for the worker that fetches nothing (`Demo::Worker`, answering from `Demo::World`), and the AI assistant's saves go in under a credential for each call, as the MCP server issues them. So its audit log, credentials, costs and badges are the app's own.
+
+It writes nothing unless all three hold, and says why otherwise:
+- the demo setting is on (`PROVENANCE_PIPELINE_DEMO=1`, which only the hosted demo sets);
+- the database's name says `demo`;
+- the database is new or empty, or one the seed made and marked.
+
+It is never the operator's record, nor a release install's. Run again, it drops and makes only that marked database, with fresh dates, and refuses while anything else holds it. The demo is never backed up or restored. To make it locally, beside the record: `PROVENANCE_PIPELINE_DEMO=1 DATABASE_URL=postgres:///provenance_pipeline_demo bin/rails demo:seed`. The suggester runs for real on the made-up pages, and leaves its run folders under `tmp/verifier/`.
+
 ## The pages
 
 Boot the server:

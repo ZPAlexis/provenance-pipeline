@@ -12,6 +12,8 @@ class DatabaseRestore
 
   def self.call(file = nil, dir: DatabaseBackup::DIR, runner: ->(env, *command) { system(env, *command) },
                 disconnect: -> { ActiveRecord::Base.connection_pool.disconnect! }, report: ->(line) { puts line })
+    raise Error, "The demo isn't restored: its seed makes it again (bin/rails demo:seed)." if Demo.on?
+
     # Chosen before the record's own backup is made, which would be the newest.
     path = pick(file, dir)
     others = other_connections

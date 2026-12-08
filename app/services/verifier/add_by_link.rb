@@ -51,9 +51,10 @@ module Verifier
     end
 
     # Outside the assistant's credential: each run in turn (the board read before the check, which needs the board),
-    # as the verifier, as the pages' background job runs them. Returns the runs as they ended.
-    def run!(added)
-      added.runs.each { |run| CheckNowJob.perform_now(run) }
+    # as the verifier, as the pages' background job runs them. Returns the runs as they ended. `worker`: the demo's
+    # stand-in (5b), as the job takes it.
+    def run!(added, worker: nil)
+      added.runs.each { |run| CheckNowJob.perform_now(run, **(worker ? { worker: worker } : {})) }
       added.runs.map(&:reload)
     end
 

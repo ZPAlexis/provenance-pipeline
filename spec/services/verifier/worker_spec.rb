@@ -198,6 +198,22 @@ RSpec.describe Verifier::Worker do
     expect { worker(fake_process).run(targets, command: "delete") }.to raise_error(ArgumentError, /delete/)
   end
 
+  # Found 2026-12-08: the worker appends to a run's results file, so a run named after one already there read both.
+  it "names a new run's directory after its second, never one already there, and makes none itself" do
+    root = Pathname.new(Dir.mktmpdir)
+    travel_to Time.utc(2026, 12, 8, 12) do
+      first = described_class.dir_for("suggest", root: root)
+      expect(first.basename.to_s).to eq("20261208T120000Z-suggest")
+      expect(first).not_to exist
+
+      FileUtils.mkdir_p(first)
+      FileUtils.mkdir_p(root.join("20261208T120000Z-suggest-2"))
+      expect(described_class.dir_for("suggest", root: root).basename.to_s).to eq("20261208T120000Z-suggest-3")
+    end
+  ensure
+    FileUtils.remove_entry(root)
+  end
+
   # Review pass R3: a draft's, a review's or a fit's files quote the resume, so they go once read.
   it "forgets a run's targets and results, and its directory once nothing else is in it" do
     Dir.mktmpdir do |root|

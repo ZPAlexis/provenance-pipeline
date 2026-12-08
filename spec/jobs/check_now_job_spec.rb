@@ -21,6 +21,17 @@ RSpec.describe CheckNowJob do
     expect([ run.started_at, run.finished_at ]).to all(be_present)
   end
 
+  # 5b: the demo's seed runs its checks through here, with a stand-in for the Python worker, its finder included.
+  it "hands a worker it is given to the check, as its worker and its finder, and starts none of its own" do
+    worker = Object.new
+    allow(Verifier::CheckNow).to receive(:role).with(run.posting, issued_by: "human:operator", free: false, worker: worker, finder: worker)
+                                               .and_return(outcome)
+
+    described_class.perform_now(run, worker: worker)
+
+    expect(run.reload.status).to eq("done")
+  end
+
   # Review pass R5: the pages call it cut off without writing so; when its turn comes, it stays cut off.
   it "runs nothing for a run whose time ran out while it waited, and says so on its row" do
     run.update_columns(updated_at: 2.hours.ago)

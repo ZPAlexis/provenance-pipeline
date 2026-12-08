@@ -4,8 +4,8 @@ namespace :release do
   desc "As the release starts, before its server (5a): the record backed up and prepared, the checks the last stop cut off said so"
   task start: :environment do
     # A backup of the record as it was, before anything changes it: once a day, and always before an update's
-    # migrations. A first start has no record yet.
-    if DatabaseBackup.record_exists?
+    # migrations. A first start has no record yet, and the demo's is made again by its seed, never backed up (5b).
+    if DatabaseBackup.record_exists? && !Demo.on?
       updating = ActiveRecord::Base.connection_pool.migration_context.needs_migration?
       newest = updating ? DatabaseBackup.call : DatabaseBackup.daily
       puts "#{updating ? 'Before the update, backed up to' : 'The newest backup:'} #{newest}"

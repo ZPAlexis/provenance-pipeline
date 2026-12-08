@@ -29,6 +29,8 @@ class DatabaseBackup
   # so a day of one-role checks costs one dump, not one per click. Every verdict
   # they write is audited and can be undone; a batch from rake backs up each time.
   def self.daily(dir: DIR, **options)
+    return if Demo.on? # the demo's record is made up, and made again by its seed: never backed up (5b)
+
     newest = dumps(dir).first
     return newest.last if newest && newest.first > 1.day.ago
 
@@ -44,6 +46,8 @@ class DatabaseBackup
 
   def self.call(dir: DIR, mirror: mirror_dir, runner: ->(env, *command) { system(env, *command) },
                 report: ->(line) { puts line })
+    return if Demo.on? # the demo's record is made up, and made again by its seed: never backed up (5b)
+
     config = ActiveRecord::Base.connection_db_config.configuration_hash
     database = config.fetch(:database)
 

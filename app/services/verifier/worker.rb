@@ -38,9 +38,13 @@ module Verifier
     end
 
     # A new run's directory: its targets, results, and report, under tmp/verifier/ (ignored:
-    # results name real companies from the private target list).
-    def self.dir_for(name)
-      Rails.root.join("tmp/verifier/#{Time.current.utc.strftime('%Y%m%dT%H%M%SZ')}-#{name}")
+    # results name real companies from the private target list). Never one already there, and kept as it is named: the
+    # worker appends to a results file, so two runs in the same second sharing one would each read the other's results
+    # (found 2026-12-08, by the demo's seed, whose clock names its runs alike each time it runs): -2, -3 after the first.
+    # Named, not made: a worker that never runs leaves nothing behind (its run makes it).
+    def self.dir_for(name, root: Rails.root.join("tmp/verifier"))
+      stamp = "#{Time.current.utc.strftime('%Y%m%dT%H%M%SZ')}-#{name}"
+      (1..).lazy.map { |number| root.join(number == 1 ? stamp : "#{stamp}-#{number}") }.find { |dir| !dir.exist? }
     end
 
     # Removes a run's targets and results, and its directory once nothing else is in it: for a run whose files quote
