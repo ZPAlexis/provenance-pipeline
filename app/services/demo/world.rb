@@ -85,7 +85,9 @@ module Demo
     # A change to them a month in (a new industry): the reviews read before it go stale.
     PREFERENCES_LATER = { company_industries: [ "Developer tools", "Data and analytics", "Fintech", "Logistics" ] }.freeze
 
+    # The models the worker calls, as its config.py has them: Haiku 4.5 by default, Opus 5.5 for drafts and reviews.
     LLM = "claude-haiku-4-5-20251001".freeze
+    DRAFT_LLM = "claude-opus-5-5".freeze
 
     # How each company's careers page is found and read. `board`: an ATS's API, read free; otherwise its page is rendered
     # and read by the AI. `found`: how resolution finds it (resolved, a low-confidence candidate, or not found);
@@ -108,14 +110,24 @@ module Demo
                    matches: { "Security reviews with customers' IT teams" => "security questionnaires",
                               "Salesforce" => "Salesforce, HubSpot" },
                    gaps: { "Banking customers" => "No bank among the customers named." }, background: 79, musts: %w[resume resume] } },
-          { title: "Solutions Architect, Payments", location: "Remote, Latin America", mode: "remote", from: 40 },
+          { title: "Solutions Architect, Payments", location: "Remote, Latin America", mode: "remote", from: 40,
+            musts: [ "Payments or fintech experience", "Enterprise architecture reviews" ],
+            fit: { score: 74, level: "senior", why: "Architecture reviews and API work fit; payments experience isn't shown.",
+                   matches: { "Architecture reviews with customers" => "architecture reviews", "API integrations" => "proof-of-concept integrations" },
+                   gaps: { "Payments" => "No payments or fintech product on the resume." }, background: 76, musts: %w[none resume] } },
+          # Added by the AI assistant by its link (4g), on the operator's word, before a check found it.
+          { title: "Partner Solutions Engineer", location: "Remote, Latin America", mode: "remote", from: 10,
+            musts: [ "Partner enablement for systems integrators", "Hands-on with REST APIs" ],
+            fit: { score: 79, level: "senior", why: "API work and demos fit; partner enablement shows only in the background.",
+                   matches: { "REST APIs and integrations" => "proof-of-concept integrations", "Demos" => "tailored demos" },
+                   gaps: { "Partner programs" => "No partner program named on the resume." }, background: 86, musts: %w[background resume] } },
           { title: "Sales Engineer, Mid-Market", location: "Mexico City, Mexico", mode: "onsite", from: 60 },
           { title: "Customer Success Manager", location: "São Paulo, Brazil", mode: "hybrid", from: 66 }
         ] },
       { key: :contoso, name: "Contoso", domain: "contoso.example", careers: "https://contoso.example/jobs", found: :resolved,
         about: "a data warehouse for operations teams",
         roles: [
-          { title: "Solutions Consultant", location: "Remote, Brazil", mode: "remote", from: 72,
+          { title: "Solutions Consultant", location: "Remote, Brazil", mode: "remote", from: 72, to: 8,
             musts: [ "SQL", "Running technical evaluations" ],
             fit: { score: 84, level: "senior", why: "SQL, Metabase and technical evaluations line up with a data product.",
                    matches: { "SQL and dashboards" => "Automated pre-sales reporting", "Technical evaluations" => "RFPs and technical evaluations" },
@@ -126,7 +138,9 @@ module Demo
                    matches: { "Python and SQL" => "Python, SQL, Metabase" },
                    gaps: { "Snowflake certification" => "No Snowflake certification on the resume or background." },
                    background: 64, musts: %w[none resume] } },
-          { title: "Account Executive, Brazil", location: "São Paulo, Brazil", mode: "hybrid", from: 70 }
+          { title: "Account Executive, Brazil", location: "São Paulo, Brazil", mode: "hybrid", from: 70 },
+          { title: "Solutions Engineer, Partnerships", location: "Remote, Latin America", mode: "remote", from: 45 },
+          { title: "Solutions Engineer, Data Platform", location: "Remote, Brazil", mode: "remote", from: 12 }
         ] },
       { key: :fabrikam, name: "Fabrikam", domain: "fabrikam.example", careers: "https://jobs.fabrikam.example",
         board: { "vendor" => "lever", "board" => "fabrikam" }, found: :resolved,
@@ -137,7 +151,8 @@ module Demo
             fit: { score: 91, level: "senior", why: "Postman, REST APIs and developer demos: the resume reads as written for it.",
                    matches: { "REST APIs and Postman" => "REST APIs, webhooks, SSO", "Demos" => "tailored demos" },
                    gaps: {}, background: 93, musts: %w[resume resume] } },
-          { title: "Sales Engineer", location: "Bogotá, Colombia", mode: "onsite", from: 55 }
+          { title: "Sales Engineer", location: "Bogotá, Colombia", mode: "onsite", from: 55 },
+          { title: "Solutions Engineer, Brazil", location: "São Paulo, Brazil", mode: "hybrid", from: 35 }
         ] },
       { key: :litware, name: "Litware", domain: "litware.example", careers: "https://litware.example/careers",
         board: { "vendor" => "ashby", "board" => "litware" }, found: :resolved, by: :assistant,
@@ -148,8 +163,13 @@ module Demo
             fit: { score: 82, level: "senior", why: "Webhooks, integrations and customer workshops all show on the resume.",
                    matches: { "Webhook integrations" => "proof-of-concept integrations", "Workshops" => "onboarding workshops" },
                    gaps: { "Workflow automation products" => "No workflow product named." }, background: 85, musts: %w[resume resume] } },
-          { title: "Senior Solutions Engineer, Partners", location: "Remote, Latin America", mode: "remote", from: 30 },
-          { title: "Technical Account Manager", location: "Remote, Brazil", mode: "remote", from: 56 }
+          { title: "Senior Solutions Engineer, Partners", location: "Remote, Latin America", mode: "remote", from: 30,
+            musts: [ "Partner programs", "Workflow automation" ],
+            fit: { score: 70, level: "senior", why: "Workshops and integrations fit; it is a partner team's role.",
+                   matches: { "Workshops" => "onboarding workshops" }, gaps: { "Partner programs" => "No partner program on the resume." },
+                   background: 77, musts: %w[background none] } },
+          { title: "Technical Account Manager", location: "Remote, Brazil", mode: "remote", from: 56 },
+          { title: "Solutions Architect", location: "Remote, Brazil", mode: "remote", from: 15 }
         ] },
       { key: :northwind, name: "Northwind", domain: "northwind.example", careers: "https://northwind.example/careers",
         board: { "vendor" => "workday", "board" => "northwind" }, found: :resolved,
@@ -166,13 +186,19 @@ module Demo
                    matches: { "Enterprise deals" => "Partnered with account executives" },
                    gaps: { "Kubernetes" => "Not on the resume; the background names it from proofs of concept." },
                    background: 80, musts: %w[background resume] } },
-          { title: "Implementation Consultant", location: "São Paulo, Brazil", mode: "onsite", from: 60 }
+          { title: "Implementation Consultant", location: "São Paulo, Brazil", mode: "onsite", from: 60 },
+          { title: "Pre-Sales Engineer, Retail", location: "São Paulo, Brazil", mode: "hybrid", from: 45 }
         ] },
       { key: :woodgrove, name: "Woodgrove", domain: "woodgrove.example", careers: "https://woodgrove.example/careers",
         found: :resolved, blocked: true, about: "a banking-as-a-service platform",
         roles: [ { title: "Solutions Engineer, Fintech", location: "Remote, Brazil", mode: "remote", from: 58, link: true } ] },
-      { key: :tailspin, name: "Tailspin", domain: "tailspin.example", careers: "https://tailspin.example/about/team",
-        found: :candidate, about: "fleet software for airlines", roles: [] },
+      { key: :tailspin, name: "Tailspin", domain: "tailspin.example", careers: "https://tailspin.example/careers",
+        candidate: "https://tailspin.example/about/team", found: :candidate, about: "fleet software for airlines",
+        roles: [
+          { title: "Sales Engineer, Airlines", location: "Remote, Brazil", mode: "remote", from: 25 },
+          { title: "Solutions Engineer, Latin America", location: "Remote, Latin America", mode: "remote", from: 25 },
+          { title: "Product Designer", location: "Lisbon, Portugal", mode: "hybrid", from: 30 }
+        ] },
       { key: :wingtip, name: "Wingtip", domain: "wingtip.example", found: :none, about: "a travel marketplace", roles: [] },
       { key: :vanarsdel, name: "VanArsdel", domain: "vanarsdel.example", careers: "https://vanarsdel.example/careers",
         found: :resolved, about: "analytics for logistics",
@@ -181,7 +207,8 @@ module Demo
             musts: [ "SQL", "Dashboards" ],
             fit: { score: 78, level: "senior", why: "SQL and Metabase dashboards fit an analytics product.",
                    matches: { "SQL dashboards" => "Automated pre-sales reporting" }, gaps: {}, background: 80, musts: %w[resume resume] } },
-          { title: "Data Engineer", location: "Remote, Brazil", mode: "remote", from: 52 }
+          { title: "Data Engineer", location: "Remote, Brazil", mode: "remote", from: 52 },
+          { title: "Sales Engineer", location: "Remote, Latin America", mode: "remote", from: 33 }
         ] },
       { key: :lamna, name: "Lamna", domain: "lamna.example", careers: "https://lamna.example/careers", found: :resolved,
         about: "a staffing agency for tech roles",
@@ -220,6 +247,18 @@ module Demo
     # Whether a role is listed on `on` (the seed's clock's day), by its window.
     def listed?(role, on = Date.current)
       on >= World.today - role[:from] && (role[:to].nil? || on < World.today - role[:to])
+    end
+
+    # A careers page as the app opens it for the AI assistant to read (4f): its text, and its links as [text, address].
+    def page(company)
+      roles = company[:roles].select { |role| listed?(role) }
+      text = [ "Careers at #{company[:name]}", "#{company[:name]} builds #{company[:about]}.", "Open roles (#{roles.size})",
+               *roles.map { |role| "#{role[:title]}
+#{role[:location]}" }, "Benefits", "Life at #{company[:name]}" ].join("
+")
+      links = [ [ "Home", "https://#{company[:domain]}/" ], [ "Careers", company[:careers] ],
+                *roles.map { |role| [ role[:title], role_url(company, role) ] }, [ "Privacy", "https://#{company[:domain]}/privacy" ] ]
+      [ text, links ]
     end
 
     # The role's description, as its page shows it: what the company does, the work, and its must-haves.
