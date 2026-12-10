@@ -46,7 +46,9 @@ through_caddy() {
 }
 sql() { compose exec -T db psql -U provenance_pipeline -d "$1" -Atq -c "$2"; }
 seeded_at() { sql provenance_pipeline_demo "SELECT value FROM ar_internal_metadata WHERE key = 'provenance_pipeline_demo'"; }
-databases() { sql postgres "SELECT string_agg(datname, ' ' ORDER BY datname) FROM pg_database WHERE datname LIKE 'provenance%'"; }
+# The demo's databases: the one served, and any a swap left (the image's own provenance_pipeline, made empty for its
+# user, isn't one).
+databases() { sql postgres "SELECT string_agg(datname, ' ' ORDER BY datname) FROM pg_database WHERE datname LIKE 'provenance_pipeline_demo%'"; }
 
 docker network create "$website" >/dev/null
 
