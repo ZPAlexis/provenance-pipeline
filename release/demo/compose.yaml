@@ -1,0 +1,72 @@
+# The hosted demo (Stage 5b) at provenance.pzlabs.tech, beside the website on its VPS: the release's image in demo
+# mode, served as its reader alone, and a PostgreSQL of its own. No port on the host: the website's Caddy reaches the
+# app on the website's network, as provenance-demo:3000. demo.sh beside this file runs it (deploy, reseed, nightly);
+# its passwords are in the .env beside it, made on the first deploy, never in the repository.
+name: provenance-demo
+
+x-demo: &demo
+  PROVENANCE_PIPELINE_DEMO: "1"
+  PROVENANCE_PIPELINE_DATABASE_HOST: db
+  PROVENANCE_PIPELINE_DATABASE_NAME: provenance_pipeline_demo
+
+services:
+  app:
+    image: ${PROVENANCE_DEMO_IMAGE:-ghcr.io/zpalexis/provenance-pipeline:1}
+    container_name: provenance-demo
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      <<: *demo
+      PROVENANCE_PIPELINE_DATABASE_USERNAME: provenance_demo_reader
+      PROVENANCE_PIPELINE_DATABASE_PASSWORD: ${PROVENANCE_DEMO_READER_PASSWORD:?made by demo.sh deploy}
+      ALLOWED_HOSTS: provenance.pzlabs.tech
+      PROVENANCE_PIPELINE_ASSUME_SSL: "1" # the website's Caddy ends HTTPS
+    volumes:
+      - storage:/rails/storage # its secret, made on its first start
+    networks:
+      default:
+      website:
+        aliases: [ provenance-demo ]
+
+  # The demo's record, made again by its seed as the database's owner, who names the reader and grants it its reads.
+  # Run by demo.sh alone (docker compose run), into a database beside the one served.
+  seed:
+    image: ${PROVENANCE_DEMO_IMAGE:-ghcr.io/zpalexis/provenance-pipeline:1}
+    profiles: [ seed ]
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      <<: *demo
+      PROVENANCE_PIPELINE_DATABASE_USERNAME: provenance_pipeline
+      PROVENANCE_PIPELINE_DATABASE_PASSWORD: ${PROVENANCE_DEMO_OWNER_PASSWORD:?made by demo.sh deploy}
+      PROVENANCE_PIPELINE_DEMO_READER: provenance_demo_reader
+      PROVENANCE_PIPELINE_DEMO_READER_PASSWORD: ${PROVENANCE_DEMO_READER_PASSWORD:?made by demo.sh deploy}
+    command: [ "bin/rails", "demo:seed" ]
+
+  # PostgreSQL 16, the demo's alone, on the demo's own network.
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: provenance_pipeline
+      POSTGRES_PASSWORD: ${PROVENANCE_DEMO_OWNER_PASSWORD:?made by demo.sh deploy}
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U provenance_pipeline" ]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+networks:
+  # The website's, made by its own compose project (~/pzlabs-website): where its Caddy is.
+  website:
+    name: ${PROVENANCE_DEMO_WEBSITE_NETWORK:-pzlabs-website_default}
+    external: true
+
+volumes:
+  db:
+  storage:

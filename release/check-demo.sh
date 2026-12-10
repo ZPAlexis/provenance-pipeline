@@ -80,6 +80,8 @@ for path in / /applications /roles /companies /review /audit "/audit?view=checks
   grep -q "a made-up job search, not a real record" "$work/page.html" || fail "$path has no banner"
   grep -qi "^x-robots-tag: noindex, nofollow" "$work/headers" || fail "$path isn't kept out of search engines"
 done
+page /companies >/dev/null
+grep -q "Fabrikam" "$work/page.html" || fail "the demo's companies aren't there"
 for list in /applications /roles /companies; do # each list's records, as their own pages
   page "$list" >/dev/null
   for path in $(grep -oE 'href="/(applications|roles|companies)/[0-9a-f-]{36}"' "$work/page.html" | cut -d'"' -f2 | sort -u | head -5); do
@@ -87,7 +89,6 @@ for list in /applications /roles /companies; do # each list's records, as their 
     [ "$code" = 200 ] || fail "$path answered $code"
   done
 done
-grep -q "Fabrikam" "$work/page.html" || fail "the demo's companies aren't there"
 code=$(page / rebound.example)
 [ "$code" = 403 ] || fail "a page answered another name ($code)"
 echo "every page answers under its banner, kept out of search engines, as its reader; another name refused"

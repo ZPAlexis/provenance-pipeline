@@ -1,0 +1,87 @@
+name: Demo
+
+# The hosted demo (Stage 5b) at https://provenance.pzlabs.tech, beside the website on its VPS: release/demo's compose.yaml
+# and demo.sh copied there over SSH, then `demo.sh deploy` (the image pulled, the demo seeded again, served, and its
+# nightly reseed set in the VPS's cron). By hand (Run workflow, with the image tag to run: 1, or rc to try a
+# pre-release), and once a version's image is published (a release, never a pre-release).
+#
+# Its secrets are the operator's to add (Settings > Secrets and variables > Actions), as the website's deploy holds
+# its own:
+#   DEMO_SSH_HOST         the VPS's address
+#   DEMO_SSH_USER         who deploys there, in the docker group as the website's deploy is
+#   DEMO_SSH_KEY          a private key that user accepts, for this workflow alone
+#   DEMO_SSH_KNOWN_HOSTS  the VPS's host key, as `ssh-keyscan -t ed25519 <address>` prints it, checked on every connection
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "The image tag to run: 1 (the newest release), or rc (the newest pre-release)"
+        default: "1"
+        required: true
+  workflow_run:
+    workflows: [ Image ]
+    types: [ completed ]
+
+permissions:
+  contents: read
+
+# One deploy at a time (the VPS's demo.sh also waits for its nightly reseed).
+concurrency:
+  group: demo
+
+jobs:
+  deploy:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' &&
+       startsWith(github.event.workflow_run.head_branch, 'v') && !contains(github.event.workflow_run.head_branch, '-'))
+    runs-on: ubuntu-24.04
+    environment:
+      name: demo
+      url: https://provenance.pzlabs.tech
+    env:
+      SSH_HOST: ${{ secrets.DEMO_SSH_HOST }}
+      SSH_USER: ${{ secrets.DEMO_SSH_USER }}
+      IMAGE: ghcr.io/zpalexis/provenance-pipeline:${{ github.event.inputs.tag || '1' }}
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Reach the VPS, its host key checked
+        env:
+          KEY: ${{ secrets.DEMO_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEMO_SSH_KNOWN_HOSTS }}
+        run: |
+          [ -n "$SSH_HOST" ] && [ -n "$SSH_USER" ] && [ -n "$KEY" ] && [ -n "$KNOWN_HOSTS" ] ||
+            { echo "Add the DEMO_SSH_ secrets first (this file's head says which)."; exit 1; }
+          # The tag goes into a command on the VPS: a tag's characters alone.
+          [[ "$IMAGE" =~ ^ghcr\.io/zpalexis/provenance-pipeline:[A-Za-z0-9._-]+$ ]] || { echo "Not an image tag: $IMAGE"; exit 1; }
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$KEY" >~/.ssh/demo
+          chmod 600 ~/.ssh/demo
+          printf '%s\n' "$KNOWN_HOSTS" >~/.ssh/known_hosts
+          printf 'Host demo\n  HostName %s\n  User %s\n  IdentityFile ~/.ssh/demo\n  BatchMode yes\n  StrictHostKeyChecking yes\n  ConnectTimeout 30\n' \
+            "$SSH_HOST" "$SSH_USER" >~/.ssh/config
+
+      - name: Copy the demo's files
+        run: |
+          ssh demo 'mkdir -p ~/provenance-demo'
+          scp release/demo/compose.yaml release/demo/demo.sh demo:provenance-demo/
+
+      - name: Deploy it (${{ env.IMAGE }}), seeded again
+        run: ssh demo "PROVENANCE_DEMO_IMAGE='$IMAGE' bash ~/provenance-demo/demo.sh deploy"
+
+      - name: Check it at its address
+        run: |
+          for _ in $(seq 1 30); do
+            if curl -fsS https://provenance.pzlabs.tech/ | grep -q "a made-up job search, not a real record"; then
+              echo "Served at https://provenance.pzlabs.tech."
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "It isn't answering at https://provenance.pzlabs.tech: is its DNS record there, and its block in the website's Caddyfile?"
+          exit 1

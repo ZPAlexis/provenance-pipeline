@@ -60,6 +60,11 @@ jobs:
       - name: Start it as the hosted demo runs it, and check that it is look only
         run: IMAGE=provenance-pipeline:check bash release/check-demo.sh
 
+      # And deployed as its VPS deploys it (release/demo), on Intel and AMD, as the VPS runs.
+      - name: Deploy the demo as its VPS does, seed it again, and let a seed fail
+        if: matrix.platform == 'linux/amd64'
+        run: IMAGE=provenance-pipeline:check bash release/check-demo-deploy.sh
+
       # Last: its Uninstall removes the image (the push below builds it again from the cache).
       - name: Run the Mac launchers from the release's zip, Uninstall included
         run: IMAGE=provenance-pipeline:check bash release/check-launchers.sh

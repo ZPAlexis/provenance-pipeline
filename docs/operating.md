@@ -135,6 +135,35 @@ Served, the demo is look only (the same setting, `PROVENANCE_PIPELINE_DEMO=1`):
 
 `release/check-demo.sh` runs the image that way (seeded as the database's owner, served as its reader) and checks each of these; CI runs it on every image.
 
+### The hosted demo, beside the website
+
+It runs at `provenance.pzlabs.tech` on the website's VPS, from `release/demo/`:
+- **`compose.yaml`:** the app in demo mode, served as its reader, and a PostgreSQL of its own. No port on the host: the app joins the website's network (`pzlabs-website_default`), where the website's Caddy reaches it as `provenance-demo:3000`.
+- **`demo.sh`:** run from `~/provenance-demo` on the VPS.
+  - `deploy` pulls the image, seeds the demo again, serves it, and sets the nightly reseed in cron. It refuses with less than 5 GB free, and says how much memory is available.
+  - `reseed` seeds it again.
+  - `nightly` is cron's line, at 03:17 on the VPS's clock, logging to `reseed.log`.
+- **Seeding again builds a whole new record beside the one served** (`provenance_pipeline_demo_next`) and swaps it in with the app stopped for the swap alone, about half a minute. A seed that fails leaves the demo served as it was. Its passwords are in `~/provenance-demo/.env`, made on the first deploy.
+- **The Demo workflow (`.github/workflows/demo.yml`)** copies both files there over SSH and runs `demo.sh deploy`. It runs by hand (Run workflow, with the image tag: `1`, or `rc` for a pre-release), and by itself once a release's image is published.
+- **`release/check-demo-deploy.sh`** deploys it the same way in CI beside a stand-in for the website's network: the first deploy, a reseed's swap, and a seed that fails.
+
+The first time, in this order:
+1. **DNS:** an `A` record for `provenance` in `pzlabs.tech`, to the VPS's IPv4 address (and `AAAA` if it has IPv6). It doesn't touch the domain's redirect to acoelho.dev.
+2. **The website's `Caddyfile`** (in its own repository) gains:
+   ```
+   provenance.pzlabs.tech {
+       reverse_proxy provenance-demo:3000
+   }
+   ```
+   Once the website's deploy has put it on the VPS, restart its Caddy so it reads the file again: `docker compose restart caddy` in `~/pzlabs-website`. Caddy gets the address's certificate by itself. Until the demo runs, only that address errs.
+3. **This repository's secrets** (Settings > Secrets and variables > Actions):
+   - `DEMO_SSH_HOST` and `DEMO_SSH_USER`: the VPS and a user in its docker group, as the website's deploy uses.
+   - `DEMO_SSH_KEY`: a private key that user accepts.
+   - `DEMO_SSH_KNOWN_HOSTS`: the VPS's host key, as `ssh-keyscan -t ed25519 <address>` prints it. Compare its fingerprint with `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` on the VPS.
+4. **An image with demo mode.** The images are published on version tags, and demo mode came after v1.0.0. Tag a pre-release (`v1.1.0-rc.1`, published as `rc`), run Demo by hand with `rc`, and look at the demo. Then tag the release (`v1.1.0`), which deploys `1` by itself.
+
+On the VPS, `docker compose ps` in `~/provenance-demo` shows it, and `reseed.log` the nights. To take it down: `docker compose down -v` there, the cron line removed (`crontab -e`), the Caddy block removed, and the DNS record.
+
 ## The pages
 
 Boot the server:
