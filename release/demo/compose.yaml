@@ -56,7 +56,8 @@ services:
     volumes:
       - db:/var/lib/postgresql/data
     healthcheck:
-      test: [ "CMD-SHELL", "pg_isready -U provenance_pipeline" ]
+      # Over TCP: a new database's first start runs a server on its socket alone, then stops it for the real one.
+      test: [ "CMD-SHELL", "pg_isready -h 127.0.0.1 -U provenance_pipeline" ]
       interval: 2s
       timeout: 5s
       retries: 30

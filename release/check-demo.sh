@@ -43,8 +43,10 @@ reading=(-e PROVENANCE_PIPELINE_DATABASE_USERNAME="$reader" -e PROVENANCE_PIPELI
 docker network create "$name" >/dev/null
 docker run -d --name "$name-db" --network "$name" --network-alias db \
   -e POSTGRES_USER=provenance_pipeline -e POSTGRES_PASSWORD=check-owner postgres:16 >/dev/null
-for _ in $(seq 1 60); do docker exec "$name-db" pg_isready -U provenance_pipeline >/dev/null 2>&1 && break; sleep 1; done
-docker exec "$name-db" pg_isready -U provenance_pipeline >/dev/null 2>&1 || fail "its database didn't start"
+# Ready over TCP: a new database's first start runs a server on its socket alone, then stops it for the real one.
+ready() { docker exec "$name-db" pg_isready -h 127.0.0.1 -U provenance_pipeline >/dev/null 2>&1; }
+for _ in $(seq 1 90); do ready && break; sleep 1; done
+ready || { docker logs --tail 40 "$name-db" 2>&1; fail "its database didn't start"; }
 
 started=$SECONDS
 docker run --rm --network "$name" "${as_demo[@]}" "${owner[@]}" \
