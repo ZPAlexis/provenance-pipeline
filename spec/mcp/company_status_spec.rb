@@ -191,4 +191,13 @@ RSpec.describe ProvenanceMcp do
       transport.close
     end
   end
+
+  # The hosted demo (5b) has no MCP server: its record is there to look at.
+  it "doesn't start in the hosted demo, and says so where a client's log shows it" do
+    out, err, status = Open3.capture3({ Demo::SETTING => "1" }, RbConfig.ruby, Rails.root.join("mcp/server.rb").to_s)
+
+    expect(status).not_to be_success
+    expect(out).to be_empty # nothing on the protocol's channel
+    expect(err).to include("The demo has no MCP server")
+  end
 end

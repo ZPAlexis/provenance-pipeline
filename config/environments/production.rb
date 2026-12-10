@@ -46,7 +46,8 @@ Rails.application.configure do
   # The cache and the background jobs keep their tables in the primary database, beside the record (5a: one database,
   # one layout for every environment). solid_queue runs inside Puma (SOLID_QUEUE_IN_PUMA, config/puma.rb), one check
   # at a time (config/queue.yml), as development runs them.
-  config.cache_store = :solid_cache_store
+  # The hosted demo (5b) writes nothing, its cache included: it keeps one in memory.
+  config.cache_store = ENV["PROVENANCE_PIPELINE_DEMO"] == "1" ? :memory_store : :solid_cache_store
   config.active_job.queue_adapter = :solid_queue
 
   # The secret that signs the session and its forms' tokens: SECRET_KEY_BASE when set; otherwise a file made on the
@@ -75,4 +76,8 @@ Rails.application.configure do
   config.hosts = [ "localhost", IPAddr.new("127.0.0.1"), IPAddr.new("::1"),
                    *ENV.fetch("ALLOWED_HOSTS", "").split(",").map(&:strip).reject(&:empty?) ]
   config.host_authorization = { exclude: ->(request) { request.path == "/up" } }
+
+  # Behind a proxy that ends HTTPS (the hosted demo's Caddy, 5b): its requests are taken as HTTPS, so the links and
+  # redirects the app makes are. Never set for the release on a user's machine, which answers on plain HTTP.
+  config.assume_ssl = ENV["PROVENANCE_PIPELINE_ASSUME_SSL"] == "1"
 end

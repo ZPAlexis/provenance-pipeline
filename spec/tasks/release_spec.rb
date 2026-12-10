@@ -37,6 +37,18 @@ RSpec.describe "release: commands" do
     expect(DatabaseBackup).to have_received(:call).once
   end
 
+  # 5b: the hosted demo starts as its reader, which may write nothing: its record is its seed's to make.
+  it "leaves the demo's record to its seed: no backup, no preparing, no checks cut off" do
+    running = create(:check_run, status: "running", updated_at: 1.minute.ago)
+
+    out = with_env(Demo::SETTING => "1") { run_task("release:start").out }
+
+    expect(out).to eq("The demo: its record is made by its seed (bin/rails demo:seed), never at its start.\n")
+    expect(DatabaseBackup).not_to have_received(:daily)
+    expect(Rake::Task["db:prepare"]).not_to have_received(:invoke)
+    expect(running.reload.status).to eq("running")
+  end
+
   it "has nothing to back up on a first start, and prepares the database" do
     allow(DatabaseBackup).to receive(:record_exists?).and_return(false)
 

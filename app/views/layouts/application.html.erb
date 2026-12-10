@@ -6,6 +6,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="application-name" content="Provenance Pipeline">
     <meta name="mobile-web-app-capable" content="yes">
+    <% if Demo.on? %><meta name="robots" content="noindex, nofollow"><% end %>
     <%= csrf_meta_tags %>
     <%= csp_meta_tag %>
 
@@ -19,7 +20,8 @@
     <%= javascript_importmap_tags %>
   </head>
 
-  <body>
+  <body<% if Demo.on? %> data-demo data-controller="demo"<% end %>>
+    <%= render "shared/demo_banner" if Demo.on? %>
     <%= render "shared/header_nav" %>
     <%= render "shared/flash_messages" %>
     <main><%= yield %></main>

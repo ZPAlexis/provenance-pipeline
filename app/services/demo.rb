@@ -10,10 +10,19 @@
 # The risk was never a record emptied (the audit log refuses deletion, in the database itself) but demo rows mixed
 # into one, which could never be cleanly taken out: so it refuses before its first write. Seeding again (fresh dates)
 # drops and makes again only that marked database.
+#
+# Served, the demo is look only (decision 2, step 2): every change and check refused with one line, and the app
+# connected as the demo's reader, a database role that may read and nothing else, made and granted by each seed. The
+# app isn't served at all while its database user could write.
 module Demo
   SETTING = "PROVENANCE_PIPELINE_DEMO".freeze
   # Left in the database the seed made (ar_internal_metadata): only a database carrying it is ever made again.
   MARK = "provenance_pipeline_demo".freeze
+  # The role the served demo connects as, and its password: named by the hosted demo's compose file, for the seed.
+  READER = "PROVENANCE_PIPELINE_DEMO_READER".freeze
+  READER_PASSWORD = "PROVENANCE_PIPELINE_DEMO_READER_PASSWORD".freeze
+  # The one line every change and check is refused with (decision 2).
+  REFUSED = "This is a demo: look around, nothing changes here.".freeze
 
   class Refused < StandardError; end
 
@@ -37,8 +46,46 @@ module Demo
     remake!(config, state)
     # Nothing it starts runs in the background: each check runs here, from made-up pages, never the real worker.
     ActiveJob::Base.queue_adapter = ActiveJob::QueueAdapters::TestAdapter.new
-    builder.new(report:).build!
+    builder.new(report:).build!.tap { grant_reader!(config) }
   end
+
+  # The demo's reader, when the compose file names one: made if missing (it logs in, and may make nothing), its password
+  # kept as given, every transaction of its read-only, and SELECT on the record the seed just made, granted again on
+  # each seed since each makes the database again. Run as the seed's own user, after a whole build.
+  def grant_reader!(config, role: ENV[READER].presence, password: ENV[READER_PASSWORD].presence)
+    return unless role
+    raise Refused, "give the reader's password too (#{READER_PASSWORD})" unless password
+    raise Refused, "the reader is a role of its own, never the seed's (#{role})" if role == config.configuration_hash[:username].to_s
+
+    connection = ActiveRecord::Base.connection
+    name = connection.quote_column_name(role)
+    made = connection.select_value("SELECT 1 FROM pg_roles WHERE rolname = #{connection.quote(role)}")
+    # Its password never reaches a log.
+    quietly do
+      connection.execute("#{made ? 'ALTER' : 'CREATE'} ROLE #{name} LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION " \
+                         "PASSWORD #{connection.quote(password)}")
+    end
+    connection.execute("ALTER ROLE #{name} SET default_transaction_read_only = on")
+    connection.execute("GRANT CONNECT ON DATABASE #{connection.quote_table_name(config.database)} TO #{name}")
+    connection.execute("GRANT USAGE ON SCHEMA public TO #{name}")
+    connection.execute("GRANT SELECT ON ALL TABLES IN SCHEMA public TO #{name}")
+  end
+
+  # Whether the app's database user could change the record: any table it may insert into, update, delete from or empty
+  # (as its owner may, or a superuser). The served demo connects as its reader, which may not: the second guard, behind
+  # the pages' refusal. Asked once a process (`fresh` asks again).
+  def writable?(fresh: false)
+    @writable = nil if fresh
+    return @writable unless @writable.nil?
+
+    @writable = ActiveRecord::Base.connection.select_value(<<~SQL)
+      SELECT EXISTS (SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+                     WHERE n.nspname = 'public' AND c.relkind = 'r'
+                       AND has_table_privilege(c.oid, 'INSERT, UPDATE, DELETE, TRUNCATE'))
+    SQL
+  end
+
+  def quietly(&block) = ActiveRecord::Base.logger ? ActiveRecord::Base.logger.silence(&block) : yield
 
   # Why the seed may not write here, or nil: the setting and the database's name. (Its state is read once connected.)
   def refusal(database)

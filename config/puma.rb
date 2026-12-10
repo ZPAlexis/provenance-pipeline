@@ -35,7 +35,8 @@ port ENV.fetch("PORT", 3000)
 plugin :tmp_restart
 
 # Run the Solid Queue supervisor inside of Puma for single-server deployments.
-plugin :solid_queue if ENV["SOLID_QUEUE_IN_PUMA"]
+# Background jobs, in the release; never in the hosted demo (5b), which writes nothing and starts nothing.
+plugin :solid_queue if !ENV["SOLID_QUEUE_IN_PUMA"].to_s.empty? && ENV["PROVENANCE_PIPELINE_DEMO"] != "1"
 
 # Specify the PID file. Defaults to tmp/pids/server.pid in development.
 # In other environments, only set the PID file if requested.

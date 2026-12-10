@@ -126,6 +126,15 @@ It writes nothing unless all three hold, and says why otherwise:
 
 It is never the operator's record, nor a release install's. Run again, it drops and makes only that marked database, with fresh dates, and refuses while anything else holds it. The demo is never backed up or restored. To make it locally, beside the record: `PROVENANCE_PIPELINE_DEMO=1 DATABASE_URL=postgres:///provenance_pipeline_demo bin/rails demo:seed`. The suggester runs for real on the made-up pages, and leaves its run folders under `tmp/verifier/`.
 
+Served, the demo is look only (the same setting, `PROVENANCE_PIPELINE_DEMO=1`):
+- A banner on every page. Every change and check is refused with one line ("This is a demo: look around, nothing changes here."), in the page before it is sent, and by the app before anything runs. A form that only reads (a filter, a search) works as ever.
+- The app connects as the demo's reader, a database role that may read the demo's record and nothing else, every transaction of its read-only. The seed makes it and grants it its reads each time, when given its name and password (`PROVENANCE_PIPELINE_DEMO_READER`, `PROVENANCE_PIPELINE_DEMO_READER_PASSWORD`). Nothing is served while the app's database user could write.
+- No background jobs, a cache in memory, no MCP server, and no backup or migration at its start.
+- Pages kept out of search engines (`noindex`, in a meta tag and a header).
+- Behind the hosted demo's proxy, `ALLOWED_HOSTS` names its address and `PROVENANCE_PIPELINE_ASSUME_SSL=1` takes its requests as HTTPS.
+
+`release/check-demo.sh` runs the image that way (seeded as the database's owner, served as its reader) and checks each of these; CI runs it on every image.
+
 ## The pages
 
 Boot the server:

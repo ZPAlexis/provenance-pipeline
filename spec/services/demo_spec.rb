@@ -58,6 +58,38 @@ RSpec.describe Demo do
     expect(Company.count).to eq(1)
   end
 
+  # Step 2: the served demo connects as its reader, the second guard behind the pages' refusal. (The test's own
+  # transaction takes the role and its grants away again.)
+  it "makes its reader a role that reads the record and can change nothing, and tells it from a user that could" do
+    config = ActiveRecord::Base.connection_db_config
+    connection = ActiveRecord::Base.connection
+    create(:company, name: "Acme", domain: "acme.example")
+    described_class.grant_reader!(config, role: "provenance_demo_reader_spec", password: "spec-only")
+
+    expect(described_class.writable?(fresh: true)).to be(true) # the test's own user owns the tables
+    connection.execute("SET ROLE provenance_demo_reader_spec")
+    expect(described_class.writable?(fresh: true)).to be(false)
+    expect(connection.select_value("SELECT count(*) FROM companies")).to eq(1)
+    expect { connection.transaction(requires_new: true) { connection.execute("DELETE FROM companies") } }
+      .to raise_error(ActiveRecord::StatementInvalid, /permission denied/)
+    expect(connection.select_value("SELECT rolconfig::text FROM pg_roles WHERE rolname = current_user")).to include("default_transaction_read_only=on")
+  ensure
+    connection&.execute("RESET ROLE")
+    described_class.writable?(fresh: true)
+  end
+
+  it "names no reader without its password, and never makes the seed's own user its reader" do
+    config = ActiveRecord::Base.connection_db_config
+
+    expect(described_class.grant_reader!(config, role: nil, password: nil)).to be_nil # none named: none made
+    expect { described_class.grant_reader!(config, role: "provenance_demo_reader_spec", password: nil) }
+      .to raise_error(Demo::Refused, /the reader's password too/)
+    seed_user = config.configuration_hash[:username].presence # none where the test database is reached as the OS user
+    next unless seed_user
+
+    expect { described_class.grant_reader!(config, role: seed_user, password: "x") }.to raise_error(Demo::Refused, /never the seed's/)
+  end
+
   it "never backs the demo up, nor restores it: its seed makes it again" do
     with_setting("1") do
       expect(DatabaseBackup.call(dir: Rails.root.join("tmp/backups"), runner: ->(*) { raise "pg_dump ran" })).to be_nil

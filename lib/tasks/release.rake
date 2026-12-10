@@ -3,6 +3,9 @@ namespace :release do
   # The image's entrypoint runs it before the server, once per start (bin/docker-entrypoint).
   desc "As the release starts, before its server (5a): the record backed up and prepared, the checks the last stop cut off said so"
   task start: :environment do
+    # The hosted demo (5b) is read as its reader alone: its record is made by its seed, never here.
+    next puts("The demo: its record is made by its seed (bin/rails demo:seed), never at its start.") if Demo.on?
+
     # A backup of the record as it was, before anything changes it: once a day, and always before an update's
     # migrations. A first start has no record yet, and the demo's is made again by its seed, never backed up (5b).
     if DatabaseBackup.record_exists? && !Demo.on?
