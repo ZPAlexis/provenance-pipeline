@@ -93,4 +93,16 @@ RSpec.describe "The record's pages, reorganized", type: :request do
                                      "Your own AI assistant (Claude or another MCP client")
     expect(response.body).not_to include("Claude client")
   end
+
+  it "ends About by where the app runs, and links the assistant's work in the audit log (5b step 4)" do
+    get about_path
+
+    expect(response.body).to include("it answers on this computer alone, so it needs no login",
+                                     "Online it runs only as a", "look-only demo, on a made-up search",
+                                     %(<a href="#{audit_path(who: 'agent:assistant')}">Its work in the audit log</a>))
+    expect(response.body).not_to include("never deployed", "This is the demo")
+
+    get audit_path(who: "agent:assistant")
+    expect(response).to have_http_status(:ok)
+  end
 end

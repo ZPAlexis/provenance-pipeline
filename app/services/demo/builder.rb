@@ -206,6 +206,7 @@ module Demo
       %i[acme contoso litware].each { |key| on(29) { review!(key) } }
       on(29) { assistant_fit!(:contoso, "Solutions Consultant") }
       on(21) { check_all! }
+      on(19) { describe!(posting(:fabrikam, "Solutions Engineer, Brazil")) } # read, left to weigh
       on(20) { archive!(:vanarsdel, "Sales Engineer", "Quota-carrying: a weaker fit, as the background says.") }
       on(18) { check!(Company.find_by!(domain: "northwind.example")) }
       on(18) { track!(:northwind, "Solutions Architect, Enterprise", "Remote, and enterprise: worth weighing.") }

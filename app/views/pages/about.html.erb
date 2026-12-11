@@ -1,7 +1,8 @@
 <% content_for :title, "About · Provenance Pipeline" %>
 <%# What the app is and how its parts work (4e): an opening, four steps, then (step 13) a tab for each part, with a
     sentence, a few points and its pages, at a readable line length. A step's link opens its tab. The pages' "How this
-    works" folds say the same, where it applies. %>
+    works" folds say the same, where it applies. Its last line says where the app runs (5b step 4): on your own
+    computer, or online as the look-only demo alone, which says so of itself. %>
 <div class="about">
   <h1>About</h1>
   <p class="lead">
@@ -152,9 +153,20 @@
         says when it changes what you're looking at, with Refresh.
       </li>
     </ul>
+    <p class="pages"><%= link_to "Its work in the audit log", audit_path(who: "agent:assistant") %></p>
   <% end %>
 
   </div>
 
-  <p class="muted small">Local and single-user: there is no login, so it is never deployed as it is.</p>
+  <% if Demo.on? %>
+    <p class="muted small">
+      This is the demo: a made-up search, served look only, through a database user that can only read. The app itself
+      is local and single-user, with no login: <%= link_to "run it yourself", Demo::RUN_IT_YOURSELF %>.
+    </p>
+  <% else %>
+    <p class="muted small">
+      Local and single-user: it answers on this computer alone, so it needs no login. Online it runs only as a
+      look-only demo, on a made-up search.
+    </p>
+  <% end %>
 </div>

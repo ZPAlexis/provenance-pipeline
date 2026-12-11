@@ -31,6 +31,14 @@ RSpec.describe "The hosted demo", type: :request do
     end
   end
 
+  it "says on its About page that it is the demo, and where to run the app itself (5b step 4)" do
+    get about_path
+
+    expect(response.body).to include("This is the demo: a made-up search, served look only",
+                                     %(<a href="#{Demo::RUN_IT_YOURSELF}">run it yourself</a>))
+    expect(response.body).not_to include("it answers on this computer alone")
+  end
+
   it "refuses every change and check with one line, before anything runs, and back where it was asked" do
     role = create(:posting, company: company, role_title: "Solutions Engineer", tracking: "suggested")
     credential, = AgentCredential.issue!(actor: "agent:verifier", scopes: %w[evidence:write], purpose: "spec", ttl: 1.hour,

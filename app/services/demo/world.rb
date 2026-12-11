@@ -152,7 +152,10 @@ module Demo
                    matches: { "REST APIs and Postman" => "REST APIs, webhooks, SSO", "Demos" => "tailored demos" },
                    gaps: {}, background: 93, musts: %w[resume resume] } },
           { title: "Sales Engineer", location: "Bogotá, Colombia", mode: "onsite", from: 55 },
-          { title: "Solutions Engineer, Brazil", location: "São Paulo, Brazil", mode: "hybrid", from: 35 }
+          # Suggested, its description read, waiting to be weighed (by the AI assistant, in the demo's recording): its
+          # certification is in the background alone, so its ATS fit is capped at 69 and its Background fit isn't.
+          { title: "Solutions Engineer, Brazil", location: "São Paulo, Brazil", mode: "hybrid", from: 35,
+            musts: [ "Hands-on with REST APIs", "AWS certification" ] }
         ] },
       { key: :litware, name: "Litware", domain: "litware.example", careers: "https://litware.example/careers",
         board: { "vendor" => "ashby", "board" => "litware" }, found: :resolved, by: :assistant,
