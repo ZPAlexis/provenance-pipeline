@@ -2,7 +2,7 @@
 
 [← README](../README.md)
 
-You have Provenance Pipeline running ([Run it yourself](install.md)) and an empty record. This page is the way in: what to set up first, how a company, a role and an application come onto the record, what to ask Claude, and what lives where.
+You have Provenance Pipeline running ([Run it yourself](install.md)) and an empty record. This page is the way in: what to set up first, how a company, a role and an application come onto the record, what to ask Claude, and what lives where. To see the pages with a search already well under way, look around [the demo](https://provenance.pzlabs.tech).
 
 **Contents:** [First, your profile](#1-first-your-profile) · [Companies](#2-the-companies-you-watch) · [Roles](#3-the-roles-you-watch) · [Fit](#4-how-well-a-role-fits) · [Applying](#5-applying) · [Asking Claude](#asking-claude) · [What lives where](#what-lives-where)
 

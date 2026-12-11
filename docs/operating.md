@@ -137,7 +137,7 @@ Served, the demo is look only (the same setting, `PROVENANCE_PIPELINE_DEMO=1`):
 
 ### The hosted demo, beside the website
 
-It runs at `provenance.pzlabs.tech` on the website's VPS, from `release/demo/`:
+It runs at [provenance.pzlabs.tech](https://provenance.pzlabs.tech) on the website's VPS (live since 2026-12-10), from `release/demo/`:
 - **`compose.yaml`:** the app in demo mode, served as its reader, and a PostgreSQL of its own. No port on the host: the app joins the website's network (`pzlabs-website_default`), where the website's Caddy reaches it as `provenance-demo:3000`.
 - **`demo.sh`:** run from `~/provenance-demo` on the VPS.
   - `deploy` pulls the image, seeds the demo again, serves it, and sets the nightly reseed in cron. It refuses with less than 5 GB free, and says how much memory is available.
@@ -148,7 +148,7 @@ It runs at `provenance.pzlabs.tech` on the website's VPS, from `release/demo/`:
 - **`release/check-demo-deploy.sh`** deploys it the same way in CI beside a stand-in for the website's network: the first deploy, a reseed's swap, and a seed that fails.
 
 The first time, in this order:
-1. **DNS:** an `A` record for `provenance` in `pzlabs.tech`, to the VPS's IPv4 address (and `AAAA` if it has IPv6). It doesn't touch the domain's redirect to acoelho.dev.
+1. **DNS:** an `A` record for `provenance` in `pzlabs.tech`, to the VPS's IPv4 address (and `AAAA` if it has IPv6). Proxied through the DNS provider, as the domain's other records are, works: Caddy gets its certificate through the proxy. The domain's redirect to acoelho.dev was a rule on every request, so it now leaves the demo's host out (`http.host ne "provenance.pzlabs.tech"`). Once the address answers, the proxy's TLS to the VPS is set to verify Caddy's certificate (Full, strict).
 2. **The website's `Caddyfile`** (in its own repository) gains:
    ```
    provenance.pzlabs.tech {
@@ -160,7 +160,9 @@ The first time, in this order:
    - `DEMO_SSH_HOST` and `DEMO_SSH_USER`: the VPS and a user in its docker group, as the website's deploy uses.
    - `DEMO_SSH_KEY`: a private key that user accepts.
    - `DEMO_SSH_KNOWN_HOSTS`: the VPS's host key, as `ssh-keyscan -t ed25519 <address>` prints it. Compare its fingerprint with `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` on the VPS.
-4. **An image with demo mode.** The images are published on version tags, and demo mode came after v1.0.0. Tag a pre-release (`v1.1.0-rc.1`, published as `rc`), run Demo by hand with `rc`, and look at the demo. Then tag the release (`v1.1.0`), which deploys `1` by itself.
+4. **An image with demo mode,** from v1.1.0 on (done 2026-12-10: `v1.1.0-rc.2`, Demo by hand with `rc`, then `v1.1.0`).
+
+After that, a release tag deploys `1` by itself, once its image is published. To try a pre-release first, run Demo by hand with `rc`, after its Image run has published it (its release page appears then): before that, `rc` is an older image, and the seed fails with the demo served as it was.
 
 On the VPS, `docker compose ps` in `~/provenance-demo` shows it, and `reseed.log` the nights. To take it down: `docker compose down -v` there, the cron line removed (`crontab -e`), the Caddy block removed, and the DNS record.
 
@@ -184,7 +186,7 @@ It serves the operator's pages at `http://localhost:3000`. The top bar holds the
 - **Agents:** each agent's scopes, with what is the operator's alone first; the credentials its runs held, with what each wrote; and every refused write.
 - **About:** what the app is and how its parts work, a tab for each.
 
-A role's, an application's or a company's page says, while it is open, when the AI assistant changes what it shows, with Refresh. From the pages the operator adds a company or a role by its link (a role also from its company's page), confirms or sets a company's careers page, changes a role's own page, tracks or archives a role or a company with a note on the record (several at once from the lists; archiving a company archives its roles in play), finds suggestions, and checks a role or a company now: the check runs in the background, one at a time, and a check that could spend says its ceiling and asks first. It is local and single-user, with no login, so it is never deployed as it is.
+A role's, an application's or a company's page says, while it is open, when the AI assistant changes what it shows, with Refresh. From the pages the operator adds a company or a role by its link (a role also from its company's page), confirms or sets a company's careers page, changes a role's own page, tracks or archives a role or a company with a note on the record (several at once from the lists; archiving a company archives its roles in play), finds suggestions, and checks a role or a company now: the check runs in the background, one at a time, and a check that could spend says its ceiling and asks first. It is local and single-user, with no login, answering on its own computer alone; online it runs only as the look-only [demo](#the-demo).
 
 ## Note on data
 

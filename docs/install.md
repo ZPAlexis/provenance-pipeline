@@ -4,7 +4,7 @@
 
 Provenance Pipeline runs on your own computer, Windows or Mac, with no account and nothing sent anywhere. You install Docker Desktop once; after that, starting and stopping it is a double-click. You use it in your browser, and from Claude Desktop, which can add companies and roles by their links, read careers pages, weigh how well roles fit you and write for your applications, all on your own Claude plan. An Anthropic API key is optional.
 
-It starts empty: the record you build is yours, and it stays on this computer.
+It starts empty: the record you build is yours, and it stays on this computer. To look around first, without installing anything: [the demo](https://provenance.pzlabs.tech), a made-up job search.
 
 **What you need:** Windows 10 or 11 (64-bit), or a Mac with Apple Silicon or Intel and a recent macOS; about 8 GB of free disk, Docker Desktop's own included; an internet connection for the first start. Claude Desktop, to work with it from chat.
 

@@ -18,9 +18,45 @@ AI agents do the legwork: they check at each employer's own careers page whether
 
 **Why "provenance":** every change on record says where it came from: who made it, under which permission, and why.
 
-> **Status:** in use for my own job search, running locally. Just finished: a version anyone can [run on their own computer](#run-it-yourself), Windows or Mac, with Docker Desktop and launchers to double-click, connected to Claude Desktop by an extension. Next: a demo on made-up data, to look at. [Build history](docs/build-stages.md).
+> **Status:** complete for now, and in use for my own job search. Anyone can [run it on their own computer](#run-it-yourself), Windows or Mac, with Docker Desktop and launchers to double-click, connected to Claude Desktop by an extension. **[The demo](https://provenance.pzlabs.tech)**, a made-up job search, is live to look around. [Build history](docs/build-stages.md).
 
-**Contents:** [Why I built it](#why-i-built-it) · [How it was built](#how-it-was-built) · [At a glance](#at-a-glance) · [GTM mapping](#how-this-maps-to-gtm-work) · [The permission model](#the-permission-model) · [Measured results](#measured-results) · [How it works](#how-it-works) · [The first agent](#the-first-agent-verifying-roles-at-the-source) · [Design principles](#design-principles) · [Build stages](#build-stages) · [Stack](#stack) · [Run it yourself](#run-it-yourself) · [Using it](#using-it) · [Tests](#tests) · [Working on the code](#working-on-the-code) · [Documentation](#documentation) · [Note on data](#note-on-data)
+**Contents:** [See it](#see-it) · [Why I built it](#why-i-built-it) · [How it was built](#how-it-was-built) · [At a glance](#at-a-glance) · [GTM mapping](#how-this-maps-to-gtm-work) · [The permission model](#the-permission-model) · [Measured results](#measured-results) · [How it works](#how-it-works) · [The first agent](#the-first-agent-verifying-roles-at-the-source) · [Design principles](#design-principles) · [Build stages](#build-stages) · [Stack](#stack) · [Run it yourself](#run-it-yourself) · [Using it](#using-it) · [Tests](#tests) · [Working on the code](#working-on-the-code) · [Documentation](#documentation) · [Note on data](#note-on-data)
+
+## See it
+
+**[The demo](https://provenance.pzlabs.tech)** is a made-up job search to look around: a Solutions Engineer in São Paulo, two months in, every page as it is in use. Nothing there changes.
+
+Claude Desktop weighing a role through the MCP server, on the demo's made-up data. It saves the role's ATS fit and Background fit and names the must-have the resume would likely be screened out on. The role's history then shows the save as the AI assistant's, under a credential of its own:
+
+https://github.com/user-attachments/assets/5cb3a629-26e1-4788-95f4-278dd243bd8f
+
+**The pipeline:** applications by stage, each with its role's fit and screen risk. Only the operator starts or moves one.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/pipeline-dark.png">
+  <img alt="The Pipeline page: five applications in columns from Interested to Offer, each with its fit, and three closed below" src="docs/screenshots/pipeline-light.png">
+</picture>
+
+**A role's fit, read two ways:** the ATS fit (the resume alone, as a screening system reads it), capped at 69 because a must-have shows only in the background, and the Background fit beside it.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/role-fit-dark.png">
+  <img alt="A role's page: ATS fit 69, capped from 72, Background fit 80, and Likely screened out on: Kubernetes" src="docs/screenshots/role-fit-light.png">
+</picture>
+
+**The audit log:** every write on record, newest first: who made it (the operator, the AI assistant, each agent), under which credential, what changed, and why.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/audit-log-dark.png">
+  <img alt="The Audit log page: events by the operator, the AI assistant and the verifier, each with what changed and why" src="docs/screenshots/audit-log-light.png">
+</picture>
+
+**Who may write what:** what is the operator's alone, and each agent's scopes, credentials and writes.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/agents-dark.png">
+  <img alt="The Agents page: the decisions no scope allows, then each agent with its scopes, its last run and its credentials" src="docs/screenshots/agents-light.png">
+</picture>
 
 ## Why I built it
 
@@ -36,13 +72,14 @@ So I built one, and I use it for my own job search.
 
 | | |
 |---|---|
+| **Demo** | [provenance.pzlabs.tech](https://provenance.pzlabs.tech): a made-up job search written through the app's own write paths, served look only through a database user that can only read, and seeded again each night |
 | **Agents** | 6 agents, plus the review queue's system grant: 19 permission types in all, and 8 decisions only the operator can make |
 | **AI** | Claude through the Anthropic API: Haiku 4.5 reads pages, settles near-miss matches and weighs fit; Opus 5.5 writes drafts and resume reviews; or, in a free check, the operator's own AI assistant reads the pages through MCP, on their subscription. Structured outputs, each prompt versioned, each call's cost on the record |
 | **MCP** | A server of 35 tools and 11 prompts, through which the operator's AI assistant reads the record and saves its work, under a credential for each call. Any MCP client should work; only Claude Desktop has been tested so far |
 | **Governance** | Permission sets and field-level security for AI agents: a credential per run, checked at every write down to the fields it sets; refused writes on the record; an append-only audit log, enforced by the database |
 | **Data** | Careers pages read in a real browser, robots.txt honored; five job boards read through their own feeds (Greenhouse, Lever, Ashby, Workday, Oracle Cloud) |
 | **Measured** | 58 of 59 verdicts right on fresh reads, and every role reported closed was closed (12 of 12); 87% of hidden careers pages found again ([AI evaluation](#measured-results)) |
-| **Quality** | 1,022 RSpec examples and 360 worker tests; RuboCop, Brakeman, bundler-audit and ruff; CI on every push |
+| **Quality** | 1,065 RSpec examples and 360 worker tests; RuboCop, Brakeman, bundler-audit and ruff; CI on every push |
 | **Stack** | Ruby on Rails 8.1, PostgreSQL 16, Python 3.13, the Claude API, MCP ([in full](#stack)) |
 
 ## How this maps to GTM work
@@ -199,7 +236,8 @@ Built in stages, each decided, built step by step, and recorded as built. [Every
 | 4f — Checks through the AI assistant | A free check of every tracked company, the pages that need reading read by the operator's own AI assistant on their subscription and the verdicts recorded by the app's own matching; and the assistant adding to an application's notes on their word | 2026-11-30 |
 | 4g — Add by link, through the AI assistant | A company, or a role and its company, added by a link from chat on the operator's word, checked free, its fits weighed by the assistant | 2026-12-02 |
 | 5a — Run it yourself | A release anyone can run on their own computer, Windows or Mac: Docker Desktop installed once, then launchers to double-click (start, stop, uninstall), Claude Desktop connected by an extension, backups and restore; production booted and the image checked on every push | 2026-12-07 |
-| Next | 5b, a demo on made-up data, to look at (its home a hosted demo, and the screenshots here); the hosted version for real use later, if it grows | |
+| 5b — The demo | A made-up job search to look at, at [provenance.pzlabs.tech](https://provenance.pzlabs.tech): written through the app's own write paths, so its audit log, credentials and costs are the real thing; served look only, through a database user that can only read; seeded again each night, beside my website on a VPS, deployed by GitHub Actions on each release; the video and screenshots here | 2026-12-11 |
+| Later | Nothing planned: complete for now, and in use. Kept in mind: the demo inside the downloaded release; stopping the app from its pages; usage guidance on the pages | |
 
 ## Stack
 
@@ -210,7 +248,7 @@ Built in stages, each decided, built step by step, and recorded as built. [Every
 - **Claude, through the Anthropic API** — Haiku 4.5 reads pages, decides near-miss matches, and weighs fit; Opus 5.5 writes drafts and resume reviews. Through MCP, the operator's own AI assistant can do the reading and the writing instead, on their subscription. The key stays outside the repo and reaches the worker process alone.
 - **MCP, through the Ruby SDK (gem `mcp`)** — the server the operator's AI assistant connects to (any MCP client should work; only Claude Desktop has been tested so far)
 - **fx** — database functions and triggers in migrations and `schema.rb`, so the audit log's append-only trigger is rebuilt wherever the schema loads (the test database, CI, a fresh setup)
-- **Docker** — the release that runs on someone's own machine (Stage 5): one image, for Intel and AMD and for Apple Silicon, holding the app, the worker with its Chromium and the MCP server, beside PostgreSQL 16 (`Dockerfile`, `release/compose.yaml`), published to GitHub's container registry
+- **Docker** — the release that runs on someone's own machine (Stage 5): one image, for Intel and AMD and for Apple Silicon, holding the app, the worker with its Chromium and the MCP server, beside PostgreSQL 16 (`Dockerfile`, `release/compose.yaml`), published to GitHub's container registry; the same image runs the hosted demo, in demo mode beside my website on a VPS (`release/demo/`), deployed over SSH by GitHub Actions
 - **RSpec, RuboCop, Brakeman, bundler-audit**; ruff and pytest for the worker
 
 ## Run it yourself
@@ -246,7 +284,7 @@ Claude saves only when you ask, and never moves an application or sends anything
 
 ## Tests
 
-`bin/ci` runs everything the project is held to, locally: RuboCop, the gem and importmap audits, Brakeman, the privacy check, RSpec (`bundle exec rspec`), production booted as the release runs it (`bin/rails release:boot_check`: against an empty database of its own, every page, a background job and the MCP server), and the worker's lint and tests (`uv run ruff check .`, `uv run pytest`). GitHub's workflow runs the same on every push, the privacy check aside, which needs the record; it boots production with the production gems alone. A second workflow builds the release's image on each architecture's own runner, starts it as a user's machine does and checks it (`release/check-image.sh`: every page, a backup in the folder mapped in and restored, the worker's Chromium, and the MCP server through `docker exec` and through the Claude Desktop extension's own script), runs the Mac launchers from the release's own zip (`release/check-launchers.sh`: Start, Stop, Start again, and Uninstall with its typed answers), packages the release (`release/package.py`: a zip for Windows, one for Mac, and the extension), and publishes the image on a version tag. No test calls the AI.
+`bin/ci` runs everything the project is held to, locally: RuboCop, the gem and importmap audits, Brakeman, the privacy check, RSpec (`bundle exec rspec`), production booted as the release runs it (`bin/rails release:boot_check`: against an empty database of its own, every page, a background job and the MCP server), and the worker's lint and tests (`uv run ruff check .`, `uv run pytest`). GitHub's workflow runs the same on every push, the privacy check aside, which needs the record; it boots production with the production gems alone. A second workflow builds the release's image on each architecture's own runner, starts it as a user's machine does and checks it (`release/check-image.sh`: every page, a backup in the folder mapped in and restored, the worker's Chromium, and the MCP server through `docker exec` and through the Claude Desktop extension's own script), runs the Mac launchers from the release's own zip (`release/check-launchers.sh`: Start, Stop, Start again, and Uninstall with its typed answers), seeds and serves the demo from the image (`release/check-demo.sh`: nothing served while its database user could write, then every page as its read-only user, every change refused, the MCP server off), deploys it as its VPS does beside a stand-in for the website (`release/check-demo-deploy.sh`: a reseed swapped in, and a seed that fails leaving the demo served as it was), packages the release (`release/package.py`: a zip for Windows, one for Mac, and the extension), and publishes the image on a version tag. A third deploys the demo once a release's image is published. No test calls the AI.
 
 The accuracy tests behind the measured figures (1.2b, 1.2c) run locally against the private target list, so they aren't part of CI: `verifier:test_resolution` (hide each labelled company's known careers page and find it again), `verifier:test_a` (can the renderer extract listings at all: every careers page with a recorded roles count read, its count within 25% or 3 of the recorded one), and `verifier:test_b` (verify the labelled roles end to end: `REPLAY=1` replays each company's latest verification run, whole, with the worker's own answer to whether it read the whole list, at no API cost (runs from 1.4 on); `FRESH=1` reads the pages now). Since 4f, `verifier:compare_reads` sets each page the operator's AI assistant read beside the app's AI's latest read of it (roles both found, found by one alone, the list's flags), split by whether the page's text was the same at both: free, counts only.
 
@@ -263,7 +301,7 @@ bin/rails server    # http://localhost:3000
 
 The AI steps read a key kept outside the repo, in `~/.config/provenance-pipeline/anthropic.env` (one line: `ANTHROPIC_API_KEY=...`), handed to the worker process alone. Without it, what needs no model still works (job-board feeds, suggestions, descriptions, the pages), every check runs free (a careers page that needs reading is left unread, and says so), and through MCP the operator's own AI assistant does the model's work, on their own subscription.
 
-There is no demo data yet: the record is built from the operator's own target list, imported or added by link, and kept out of the repo. A made-up dataset comes with the demo. Every command, the import, backups and the pages: [Running it](docs/operating.md). Connecting an AI assistant: [the MCP server](docs/mcp.md).
+The operator's record is built from their own target list, imported or added by link, and kept out of the repo. For made-up data to work on, `bin/rails demo:seed` builds the demo's search in a database of its own, never the record ([The demo](docs/operating.md#the-demo)). Every command, the import, backups, the demo and the pages: [Running it](docs/operating.md). Connecting an AI assistant: [the MCP server](docs/mcp.md).
 
 ## Documentation
 
@@ -277,8 +315,8 @@ There is no demo data yet: the record is built from the operator's own target li
 | [The MCP server](docs/mcp.md) | `docs/mcp.md` | Its tools and prompts, and using it from Claude Desktop |
 | [Running it on your own computer](docs/install.md) | `docs/install.md` | The release, for Windows and Mac: installing, backups, updating, restoring, uninstalling |
 | [Using it](docs/using.md) | `docs/using.md` | From an empty record to an application: the profile, companies, roles, fit, applying, what to ask Claude, and what lives on each page |
-| [Running it](docs/operating.md) | `docs/operating.md` | Setup in full, every command, backups, the pages, and how private data is kept out |
-| [Build stages](docs/build-stages.md) | `docs/build-stages.md` | Every stage as built, and what comes next |
+| [Running it](docs/operating.md) | `docs/operating.md` | Setup in full, every command, backups, the demo and its hosting, the pages, and how private data is kept out |
+| [Build stages](docs/build-stages.md) | `docs/build-stages.md` | Every stage as built, and what is kept for later |
 | [The worker](workers/verifier/README.md) | `workers/verifier/README.md` | How a page is read, a careers page found, and a role verified |
 | [The writing rules](workers/verifier/src/verifier/writing_rules.md) | `workers/verifier/src/verifier/writing_rules.md` | What every drafter and scorer must follow, shared by the app and the MCP prompts |
 
