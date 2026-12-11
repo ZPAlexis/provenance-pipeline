@@ -1,7 +1,8 @@
-<%# The hosted demo (5b): said on every page, above the top bar. A change or a check is stopped in the page with the one
-    line the app answers it with (demo_controller.js), and the app refuses it anyway. %>
+<%# The hosted demo (5b): said on every page, above the top bar, in the About page's words for where the app runs (step 4).
+    A change or a check is stopped in the page with the one line the app answers it with (demo_controller.js), and the
+    app refuses it anyway. The checks after a deploy look for this element, not its words. %>
 <div class="demo-banner" role="note">
-  <strong>The demo:</strong> a made-up job search, not a real record. Look around: nothing here changes.
-  <%= link_to "Run it yourself", Demo::RUN_IT_YOURSELF %>
+  <strong>This is the demo:</strong> a made-up search, served look only, through a database user that can only read.
+  The app itself is local and single-user, with no login: <%= link_to "run it yourself", Demo::RUN_IT_YOURSELF %>.
 </div>
 <p class="demo-notice" role="status" data-demo-target="notice" hidden><%= Demo::REFUSED %></p>

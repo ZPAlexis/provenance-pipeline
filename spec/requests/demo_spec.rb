@@ -26,16 +26,20 @@ RSpec.describe "The hosted demo", type: :request do
       get path
 
       expect(response).to have_http_status(:ok), path
-      expect(response.body).to include("a made-up job search, not a real record", %(<meta name="robots" content="noindex, nofollow">))
+      expect(response.body).to include(%(<div class="demo-banner" role="note">), "a made-up search, served look only",
+                                       %(<meta name="robots" content="noindex, nofollow">))
       expect(response.headers["X-Robots-Tag"]).to eq("noindex, nofollow")
     end
   end
 
-  it "says on its About page that it is the demo, and where to run the app itself (5b step 4)" do
+  it "says in its banner that it is the demo, and where to run the app itself, once on the About page (5b step 4)" do
     get about_path
 
-    expect(response.body).to include("This is the demo: a made-up search, served look only",
-                                     %(<a href="#{Demo::RUN_IT_YOURSELF}">run it yourself</a>))
+    banner = "<strong>This is the demo:</strong> a made-up search, served look only, through a database user that can " \
+             "only read."
+    run_it = %(<a href="#{Demo::RUN_IT_YOURSELF}">run it yourself</a>.)
+    expect(response.body.scan(banner).size).to eq(1)
+    expect(response.body).to include("The app itself is local and single-user, with no login: #{run_it}")
     expect(response.body).not_to include("it answers on this computer alone")
   end
 
@@ -80,7 +84,7 @@ RSpec.describe "The hosted demo", type: :request do
     ENV.delete(Demo::SETTING)
 
     get root_path
-    expect(response.body).not_to include("a made-up job search", "noindex")
+    expect(response.body).not_to include("demo-banner", "a made-up search", "noindex")
     expect(response.headers["X-Robots-Tag"]).to be_nil
     expect { post companies_path, params: { link: "https://contoso.example", name: "Contoso" } }.to change(Company, :count).by(1)
   end

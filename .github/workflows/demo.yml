@@ -77,7 +77,7 @@ jobs:
       - name: Check it at its address
         run: |
           for _ in $(seq 1 30); do
-            if curl -fsS https://provenance.pzlabs.tech/ | grep -q "a made-up job search, not a real record"; then
+            if curl -fsS https://provenance.pzlabs.tech/ | grep -q 'class="demo-banner"'; then
               echo "Served at https://provenance.pzlabs.tech."
               exit 0
             fi

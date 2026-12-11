@@ -15,7 +15,7 @@ class AuditEvent < ApplicationRecord
   # The target reference already carries the id, and occurred_at the time.
   UNTRACKED_ATTRIBUTES = %w[id created_at updated_at].freeze
 
-  # The one human operator. Their writes need no credential until a login exists (Stage 4).
+  # The one human operator. Their writes need no credential: the app is local and single-user, with no login.
   OPERATOR = "human:operator".freeze
   # The operator's own AI assistant, through the MCP server (2d), each save under a credential for that call.
   ASSISTANT = "agent:assistant".freeze

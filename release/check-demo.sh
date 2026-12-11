@@ -79,7 +79,7 @@ serve "${reading[@]}"
 for path in / /applications /roles /companies /review /audit "/audit?view=checks" /profile /agents /about; do
   code=$(page "$path")
   [ "$code" = 200 ] || fail "$path answered $code"
-  grep -q "a made-up job search, not a real record" "$work/page.html" || fail "$path has no banner"
+  grep -q 'class="demo-banner"' "$work/page.html" || fail "$path has no banner"
   grep -qi "^x-robots-tag: noindex, nofollow" "$work/headers" || fail "$path isn't kept out of search engines"
 done
 page /companies >/dev/null

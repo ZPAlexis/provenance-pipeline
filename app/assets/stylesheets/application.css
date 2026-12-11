@@ -196,7 +196,7 @@ main { max-width: 1200px; margin: 0 auto; padding: 20px 24px 48px; }
   background: var(--unsure-bg);
   border-bottom: 1px solid var(--line);
 }
-.demo-banner a { margin-left: 6px; font-weight: 600; }
+.demo-banner a { font-weight: 600; }
 .demo-notice {
   position: fixed;
   bottom: 16px;

@@ -32,7 +32,8 @@ RSpec.describe "Agents", type: :request do
     expect(response.body).to include("may not update a posting (tracking) with postings:verify, evidence:write")
 
     get agents_path(actor: "agent:suggester")
-    expect(response.body).to include("No credential issued yet to the suggester")
+    expect(response.body).to include("No credential issued yet to the suggester",
+                                     "Your own writes need no credential: the app is local and yours alone, with no login.")
   end
 
   it "shows one credential: its scopes, what it wrote, and what it was refused" do

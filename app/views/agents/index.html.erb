@@ -28,7 +28,7 @@
 <%= tab_panel "who", first: true do %>
   <section class="agent human">
     <div class="agent-head"><strong>Yours alone</strong></div>
-    <p class="small">No scope allows these, whatever an agent holds. Your own writes need no credential until the app has a login.</p>
+    <p class="small">No scope allows these, whatever an agent holds. Your own writes need no credential: the app is local and yours alone, with no login.</p>
     <ul class="human-only">
       <% Authority::HUMAN_ONLY.each do |write| %>
         <li class="small"><%= write %></li>

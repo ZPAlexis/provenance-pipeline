@@ -142,7 +142,7 @@ RSpec.describe Authority do
     end
   end
 
-  it "leaves the operator's own writes unchecked until a login exists" do
+  it "leaves the operator's own writes unchecked: the app is local and single-user, with no login" do
     role.update!(tracking: "dismissed")
     AuditEvent.record_write!(role, actor: "human:operator", reasoning: "Dismissed by hand.")
 

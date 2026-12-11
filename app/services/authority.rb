@@ -8,8 +8,8 @@
 # (`as_system`). A write no rule allows is refused, and the refusal is recorded
 # as a "denied" audit event that outlives the rollback of the write it stopped.
 #
-# Nobody acting means the operator: their writes are unchecked until a login
-# exists, which comes with a host (Stage 4). What no scope grants is theirs
+# Nobody acting means the operator: their writes are unchecked, since the app
+# is local and single-user, with no login. What no scope grants is theirs
 # alone (HUMAN_ONLY). The audit log is append-only for everyone, and an event
 # in an agent's name needs that agent's credential.
 module Authority
@@ -373,7 +373,7 @@ module Authority
 
     principal = Current.principal
     return check_event!(record, action, principal) if record.is_a?(AuditEvent)
-    return if principal.nil? # the operator: unchecked until a login exists (Stage 4)
+    return if principal.nil? # the operator: unchecked (local and single-user, no login)
 
     changed = action == :destroy ? [] : record.changes_to_save.keys - IGNORED
     why = principal.refusal || refusal(principal, record, action, changed)
