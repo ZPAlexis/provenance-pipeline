@@ -190,6 +190,10 @@ main { max-width: 1200px; margin: 0 auto; padding: 20px 24px 48px; }
    make one, which say so on hover (demo_controller.js names them so). They keep their colours: the pages look as in use. */
 
 .demo-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 24px;
   padding: 8px 24px;
   font-size: 13px;
   color: var(--unsure);
@@ -197,6 +201,7 @@ main { max-width: 1200px; margin: 0 auto; padding: 20px 24px 48px; }
   border-bottom: 1px solid var(--line);
 }
 .demo-banner a { font-weight: 600; }
+.demo-banner .more { margin-left: auto; white-space: nowrap; }
 .demo-notice {
   position: fixed;
   bottom: 16px;
@@ -270,6 +275,8 @@ a.tile:hover { text-decoration: none; border-color: var(--accent); }
 .about .tab-panel > ul { padding-left: 20px; }
 .about .tab-panel > ul li { margin-bottom: 7px; line-height: 1.5; }
 .about .pages { font-size: 13px; }
+.about .made-by { margin-top: 28px; padding-top: 14px; border-top: 1px solid var(--line); }
+.about .made-by p { margin: 0 0 4px; }
 ol.steps { list-style: none; counter-reset: step; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   gap: 10px; margin: 18px 0 8px; padding: 0; }
 ol.steps li { counter-increment: step; }

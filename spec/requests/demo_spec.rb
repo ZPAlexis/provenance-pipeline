@@ -32,15 +32,19 @@ RSpec.describe "The hosted demo", type: :request do
     end
   end
 
-  it "says in its banner that it is the demo, and where to run the app itself, once on the About page (5b step 4)" do
+  it "says in its banner that it is the demo, where the project lives and how to run it, once on About (5b step 4)" do
     get about_path
 
     banner = "<strong>This is the demo:</strong> a made-up search, served look only, through a database user that can " \
              "only read."
-    run_it = %(<a href="#{Demo::RUN_IT_YOURSELF}">run it yourself</a>.)
     expect(response.body.scan(banner).size).to eq(1)
-    expect(response.body).to include("The app itself is local and single-user, with no login: #{run_it}")
+    links = Nokogiri::HTML(response.body).css(".demo-banner a")
+    expect(links.map { |link| [ link.text, link["href"], link["target"], link["rel"] ] })
+      .to eq([ [ "run it yourself", ProjectLinks::INSTALL_GUIDE, "_blank", "noopener" ],
+               [ "Learn more about this project →", ProjectLinks::REPOSITORY, "_blank", "noopener" ] ])
+    expect(response.body).to include("The app itself is local and single-user, with no login:")
     expect(response.body).not_to include("it answers on this computer alone")
+    expect(Nokogiri::HTML(response.body).at_css(".about .made-by").text).to include("Made by ZPAlexis")
   end
 
   it "refuses every change and check with one line, before anything runs, and back where it was asked" do

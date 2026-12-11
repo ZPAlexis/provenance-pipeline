@@ -23,8 +23,6 @@ module Demo
   READER_PASSWORD = "PROVENANCE_PIPELINE_DEMO_READER_PASSWORD".freeze
   # The one line every change and check is refused with (decision 2).
   REFUSED = "This is a demo: look around, nothing changes here.".freeze
-  # Where a visitor learns to run the app themselves: the README's section (the banner and the About page link it).
-  RUN_IT_YOURSELF = "https://github.com/ZPAlexis/provenance-pipeline#run-it-yourself".freeze
 
   class Refused < StandardError; end
 

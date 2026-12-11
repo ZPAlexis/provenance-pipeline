@@ -1,8 +1,14 @@
 <%# The hosted demo (5b): said on every page, above the top bar, in the About page's words for where the app runs (step 4).
-    A change or a check is stopped in the page with the one line the app answers it with (demo_controller.js), and the
-    app refuses it anyway. The checks after a deploy look for this element, not its words. %>
+    A visitor who never saw the project finds its home from here: Learn more, set apart at the right (on its own line
+    on a phone), and the install guide to run it themselves, each in a new tab, the demo kept open behind. A change or
+    a check is stopped in the page with the one line the app answers it with (demo_controller.js), and the app refuses
+    it anyway. The checks after a deploy look for this element, not its words. %>
 <div class="demo-banner" role="note">
-  <strong>This is the demo:</strong> a made-up search, served look only, through a database user that can only read.
-  The app itself is local and single-user, with no login: <%= link_to "run it yourself", Demo::RUN_IT_YOURSELF %>.
+  <span>
+    <strong>This is the demo:</strong> a made-up search, served look only, through a database user that can only read.
+    The app itself is local and single-user, with no login:
+    <%= link_to "run it yourself", ProjectLinks::INSTALL_GUIDE, target: "_blank", rel: "noopener" %>.
+  </span>
+  <%= link_to "Learn more about this project →", ProjectLinks::REPOSITORY, class: "more", target: "_blank", rel: "noopener" %>
 </div>
 <p class="demo-notice" role="status" data-demo-target="notice" hidden><%= Demo::REFUSED %></p>

@@ -101,6 +101,11 @@ RSpec.describe "The record's pages, reorganized", type: :request do
                                      "Online it runs only as a", "look-only demo, on a made-up search",
                                      %(<a href="#{audit_path(who: 'agent:assistant')}">Its work in the audit log</a>))
     expect(response.body).not_to include("never deployed", "This is the demo")
+    made_by = Nokogiri::HTML(response.body).at_css(".about .made-by")
+    expect(made_by.text.squish).to eq("Made by ZPAlexis, with the help of Claude Code. Read about this project on my " \
+                                      "portfolio · Its code on GitHub")
+    expect(made_by.css("a").map { |link| [ link["href"], link["target"], link["rel"] ] })
+      .to eq([ [ ProjectLinks::PORTFOLIO, "_blank", "noopener" ], [ ProjectLinks::REPOSITORY, "_blank", "noopener" ] ])
 
     get audit_path(who: "agent:assistant")
     expect(response).to have_http_status(:ok)

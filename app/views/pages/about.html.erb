@@ -2,7 +2,8 @@
 <%# What the app is and how its parts work (4e): an opening, four steps, then (step 13) a tab for each part, with a
     sentence, a few points and its pages, at a readable line length. A step's link opens its tab. The pages' "How this
     works" folds say the same, where it applies. Its last line says where the app runs (5b step 4): on your own
-    computer, or online as the look-only demo alone. In the demo the banner says it instead, on every page. %>
+    computer, or online as the look-only demo alone. In the demo the banner says it instead, on every page. Above it,
+    who made it, with the project's page on the author's portfolio and its repository, each in a new tab. %>
 <div class="about">
   <h1>About</h1>
   <p class="lead">
@@ -156,6 +157,14 @@
     <p class="pages"><%= link_to "Its work in the audit log", audit_path(who: "agent:assistant") %></p>
   <% end %>
 
+  </div>
+
+  <div class="made-by">
+    <p>Made by <strong><%= ProjectLinks::AUTHOR %></strong>, with the help of Claude Code.</p>
+    <p class="pages">
+      <%= link_to "Read about this project on my portfolio", ProjectLinks::PORTFOLIO, target: "_blank", rel: "noopener" %> ·
+      <%= link_to "Its code on GitHub", ProjectLinks::REPOSITORY, target: "_blank", rel: "noopener" %>
+    </p>
   </div>
 
   <% unless Demo.on? %>
