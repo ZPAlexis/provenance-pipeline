@@ -111,7 +111,9 @@ fi
 started=$SECONDS
 "${compose[@]}" restart app >/dev/null 2>&1
 "${compose[@]}" up -d --wait --wait-timeout 300 >/dev/null 2>&1 || fail "it didn't become healthy again"
-"${compose[@]}" logs app | grep -q "The newest backup:" || fail "the second start didn't keep a backup first"
+# Read to the end, not with grep -q: that stops at the first match, and the log, cut off while still writing, then
+# fails the pipe (pipefail) with the line there.
+"${compose[@]}" logs app | grep "The newest backup:" >/dev/null || fail "the second start didn't keep a backup first"
 echo "second start: healthy after $((SECONDS - started))s, the record backed up first"
 
 echo "The image runs as the release runs it: $(docker image inspect "$PROVENANCE_PIPELINE_IMAGE" --format '{{.Size}}' |

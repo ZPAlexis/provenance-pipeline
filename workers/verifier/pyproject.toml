@@ -8,8 +8,8 @@ authors = [
 ]
 requires-python = ">=3.13"
 dependencies = [
-    "anthropic>=2.17.0,<3",
-    "playwright>=1.65.3,<2",
+    "anthropic>=2.25.0,<3",
+    "playwright>=1.66.1,<2",
     "pydantic>=2.14.4,<3",
     "httpx2>=2.18.0,<3"
 ]
@@ -24,7 +24,7 @@ build-backend = "uv_build"
 [dependency-groups]
 dev = [
     "pytest>=9.2.0",
-    "ruff>=0.17.6",
+    "ruff>=0.17.8",
 ]
 
 [tool.pytest.ini_options]
